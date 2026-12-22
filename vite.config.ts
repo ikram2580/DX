@@ -15,6 +15,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: false,
         includeManifestIcons: false,
         manifest: {
           name: 'NEXO Signal',
@@ -48,7 +49,7 @@ export default defineConfig(() => {
         workbox: {
           cleanupOutdatedCaches: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg}'],
-          globIgnores: ['**/assets/aistudio/**', '**/downloads/**'],
+          globIgnores: ['**/assets/aistudio/**', '**/downloads/**', '**/404.html'],
         },
       }),
       // Copies src/assets into dist/ so root-relative URLs like

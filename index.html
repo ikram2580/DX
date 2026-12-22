@@ -20,8 +20,58 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Outfit:wght@500;700;800;900&display=swap" rel="stylesheet" />
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="margin:0;background:#050203;color:#f7f4f4;min-height:100vh;font-family:Outfit,system-ui,-apple-system,sans-serif;">
+    <div id="root">
+      <div
+        id="nexo-boot-fallback"
+        style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(145,4,14,0.38) 0%,rgba(10,2,3,0.94) 55%,#050203 100%);"
+      >
+        <div
+          style="max-width:440px;width:100%;border-radius:20px;border:1px solid rgba(255,36,44,0.45);background:#0c0405;padding:24px;box-shadow:0 16px 40px rgba(0,0,0,0.8);text-align:center;"
+        >
+          <div style="width:44px;height:44px;margin:0 auto 14px;border-radius:12px;border:1px solid rgba(255,42,50,0.65);background:rgba(217,8,20,0.22);display:flex;align-items:center;justify-content:center;color:#ff2a32;font-weight:900;font-size:20px;">
+            N
+          </div>
+          <h1 id="nexo-boot-title" style="margin:0 0 8px;font-size:19px;font-weight:800;color:#ffffff;">
+            Loading NEXO Signal...
+          </h1>
+          <p id="nexo-boot-msg" style="margin:0;font-size:13px;line-height:1.55;color:rgba(255,255,255,0.75);">
+            Please wait a moment while the app initializes.
+          </p>
+        </div>
+      </div>
+    </div>
+    <noscript>
+      <div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#050203;color:#f7f4f4;padding:24px;text-align:center;font-family:system-ui,sans-serif;">
+        JavaScript is required to run NEXO Signal.
+      </div>
+    </noscript>
+    <script>
+      (function () {
+        var isFile = window.location.protocol === 'file:';
+        function showFallback(title, msg) {
+          var el = document.getElementById('nexo-boot-fallback');
+          if (!el) return;
+          var t = document.getElementById('nexo-boot-title');
+          var m = document.getElementById('nexo-boot-msg');
+          if (t) t.textContent = title;
+          if (m) m.textContent = msg;
+        }
+        if (isFile) {
+          showFallback(
+            'Run via Local Server or Build',
+            'This Vite/React app cannot run directly from file://. Open the project folder in a terminal and run "npm install && npm run dev" (or "npm run build && npm run preview").'
+          );
+          return;
+        }
+        window.__nexoBootTimer = window.setTimeout(function () {
+          showFallback(
+            'App Bundle Did Not Load',
+            'On GitHub Pages, open Settings -> Pages -> Source and select "GitHub Actions" so the site deploys from dist/ instead of raw source files (src/main.tsx).'
+          );
+        }, 3500);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
