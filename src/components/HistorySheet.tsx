@@ -20,18 +20,16 @@ export function HistorySheet({ open, entries, onClose, onClear }: HistorySheetPr
       onClick={onClose}
     >
       <div
-        className="drawer-sheet-enter w-full sm:max-w-md max-h-[76dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#10060a] border-t sm:border border-[#ff3a5c]/35 shadow-[0_-12px_40px_rgba(0,0,0,0.8)] overflow-hidden"
+        className="drawer-sheet-enter w-full sm:max-w-md max-h-[76dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#0e0405] border-t sm:border border-[#ff262e]/40 shadow-[0_-12px_40px_rgba(0,0,0,0.85)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Drag Handle (mobile affordance) */}
         <div className="sm:hidden flex justify-center pt-2.5 pb-1">
           <span className="w-10 h-1 rounded-full bg-white/25" aria-hidden="true" />
         </div>
 
-        {/* Sheet Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
           <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-[#ff5c78]" />
+            <History className="w-4 h-4 text-[#ff2a32]" />
             <h2 className="text-base font-bold text-white">Signal History</h2>
             <span className="text-xs text-white/55 font-period">({entries.length})</span>
           </div>
@@ -43,7 +41,7 @@ export function HistorySheet({ open, entries, onClose, onClear }: HistorySheetPr
                 onClick={onClear}
                 className="min-h-[36px] px-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-medium text-white/80 hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5 text-[#ff6b85]" />
+                <Trash2 className="w-3.5 h-3.5 text-[#ff3b3b]" />
                 <span>Clear</span>
               </button>
             )}

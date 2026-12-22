@@ -6,16 +6,16 @@
 @keyframes shine{0%,100%{opacity:.55}50%{opacity:.95}}
 </style>
 <defs>
- <radialGradient id="shell" cx="31%" cy="21%" r="83%"><stop stop-color="#ffffff"/><stop offset=".12" stop-color="#fff1f8"/><stop offset=".32" stop-color="#ff77ad"/><stop offset=".76" stop-color="#ff77ad"/><stop offset="1" stop-color="#b21862"/></radialGradient>
+ <radialGradient id="shell" cx="31%" cy="21%" r="83%"><stop stop-color="#ffffff"/><stop offset=".12" stop-color="#ffefef"/><stop offset=".32" stop-color="#ff1f2d"/><stop offset=".76" stop-color="#ff1f2d"/><stop offset="1" stop-color="#8a000c"/></radialGradient>
  <radialGradient id="face" cx="34%" cy="25%" r="83%"><stop stop-color="#fff"/><stop offset=".75" stop-color="#f7f8fb"/><stop offset="1" stop-color="#d5d8e0"/></radialGradient>
  <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".98"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="2.1"/><feOffset dy="2"/><feComponentTransfer><feFuncA type="linear" slope=".32"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <g class="ball" filter="url(#shadow)">
- <circle cx="55" cy="55" r="51.5" fill="url(#shell)" stroke="#ffe0f0" stroke-width="2.5"/>
- <circle cx="55" cy="55" r="45" fill="none" stroke="#ff9ac9" stroke-opacity=".7" stroke-width="1.2"/>
+ <circle cx="55" cy="55" r="51.5" fill="url(#shell)" stroke="#ffd0d0" stroke-width="2.5"/>
+ <circle cx="55" cy="55" r="45" fill="none" stroke="#ff3038" stroke-opacity=".7" stroke-width="1.2"/>
  <circle cx="55" cy="55" r="37" fill="url(#face)" stroke="#fff" stroke-width="2"/>
- <circle cx="55" cy="55" r="34.5" fill="none" stroke="#ff9ac9" stroke-opacity=".22" stroke-width="1"/>
+ <circle cx="55" cy="55" r="34.5" fill="none" stroke="#ff3038" stroke-opacity=".22" stroke-width="1"/>
  <ellipse class="gloss" cx="55" cy="8.5" rx="15.5" ry="5.8" fill="#fff"/>
  <ellipse cx="8.5" cy="55" rx="5.5" ry="14.5" fill="#fff" fill-opacity=".88"/>
  <ellipse cx="101.5" cy="55" rx="5.5" ry="14.5" fill="#fff" fill-opacity=".82"/>

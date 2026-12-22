@@ -45,16 +45,15 @@ export function ClubViewport({
       aria-label="Club area"
       className="relative flex-1 min-h-0 w-full flex flex-col px-2.5 pt-2.5 pb-2.5 sm:px-4 sm:pt-3 sm:pb-3.5 overflow-hidden"
     >
-      {/* Subtle animated atmospheric bed beneath & around the club container */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-[radial-gradient(ellipse_75%_90%_at_50%_100%,rgba(230,12,50,0.22)_0%,rgba(120,6,28,0.08)_48%,transparent_80%)]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-[radial-gradient(ellipse_75%_90%_at_50%_100%,rgba(224,8,20,0.26)_0%,rgba(120,4,10,0.09)_48%,transparent_80%)]"
       />
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-14 overflow-hidden">
         {EMBERS.map((ember, i) => (
           <span
             key={i}
-            className="ember-dot absolute bottom-0 rounded-full bg-[#ff4d6d] shadow-[0_0_8px_#ff2449]"
+            className="ember-dot absolute bottom-0 rounded-full bg-[#ff242c] shadow-[0_0_8px_#ff141c]"
             style={{
               left: ember.left,
               width: `${ember.size}px`,
@@ -66,11 +65,9 @@ export function ClubViewport({
         ))}
       </div>
 
-      {/* Animated Glowing Outer Frame wrapping the Club Viewport */}
       <div className="relative flex-1 min-h-0 w-full max-w-6xl mx-auto flex flex-col">
         <div className="club-animated-shell relative flex-1 min-h-0 w-full flex flex-col">
-          <div className="relative flex-1 min-h-0 w-full rounded-[18px] bg-[#0b0407] overflow-hidden flex flex-col">
-            {/* Actual Embedded Club Website */}
+          <div className="relative flex-1 min-h-0 w-full rounded-[18px] bg-[#0a0304] overflow-hidden flex flex-col">
             <iframe
               key={reloadNonce}
               id="clubViewportFrame"
@@ -79,11 +76,10 @@ export function ClubViewport({
               referrerPolicy="no-referrer"
               allow="autoplay; clipboard-read; clipboard-write; fullscreen"
               loading="eager"
-              className="w-full flex-1 min-h-0 border-0 bg-[#0b0407]"
+              className="w-full flex-1 min-h-0 border-0 bg-[#0a0304]"
             />
 
-            {/* Subtle Animated Energy Line + Slim Mobile-Friendly Control Rim */}
-            <div className="relative shrink-0 h-[44px] bg-[#0c0408]/95 border-t border-[#ff3a5c]/25 px-3 flex items-center justify-between gap-2">
+            <div className="relative shrink-0 h-[44px] bg-[#0c0304]/95 border-t border-[#ff242c]/30 px-3 flex items-center justify-between gap-2">
               <div
                 aria-hidden="true"
                 className="club-energy-bar absolute left-0 right-0 top-0 h-[1.5px] overflow-hidden bg-white/5 pointer-events-none"
@@ -106,8 +102,8 @@ export function ClubViewport({
                   aria-label="Reload club website"
                   className="min-h-[34px] px-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white/85 hover:text-white inline-flex items-center gap-1.5 text-xs font-medium active:scale-95 transition-all cursor-pointer whitespace-nowrap"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 text-[#ff6b85] ${isReloading ? 'orbit-ring-fast' : ''}`} />
-                  <span className="hidden xs:inline sm:inline">Reload</span>
+                  <RefreshCw className={`w-3.5 h-3.5 text-[#ff2e36] ${isReloading ? 'orbit-ring-fast' : ''}`} />
+                  <span className="hidden sm:inline">Reload</span>
                 </button>
 
                 <button
@@ -116,7 +112,7 @@ export function ClubViewport({
                   aria-label="View signal history"
                   className="min-h-[34px] px-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white/85 hover:text-white inline-flex items-center gap-1.5 text-xs font-medium active:scale-95 transition-all cursor-pointer whitespace-nowrap"
                 >
-                  <History className="w-3.5 h-3.5 text-[#ff6b85]" />
+                  <History className="w-3.5 h-3.5 text-[#ff2e36]" />
                   <span>History</span>
                 </button>
 
@@ -124,17 +120,17 @@ export function ClubViewport({
                   type="button"
                   onClick={onToggleExpand}
                   aria-label={isExpanded ? 'Show signal box' : 'Expand club view'}
-                  className="min-h-[34px] px-2.5 rounded-lg bg-[#e60c32]/20 hover:bg-[#e60c32]/35 border border-[#ff4d6d]/40 text-white inline-flex items-center gap-1 text-xs font-semibold active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                  className="min-h-[34px] px-2.5 rounded-lg bg-[#d90814]/25 hover:bg-[#d90814]/40 border border-[#ff2e36]/50 text-white inline-flex items-center gap-1 text-xs font-semibold active:scale-95 transition-all cursor-pointer whitespace-nowrap"
                 >
                   {isExpanded ? (
                     <>
-                      <Minimize2 className="w-3.5 h-3.5 text-[#ff9eb0]" />
+                      <Minimize2 className="w-3.5 h-3.5 text-white" />
                       <ChevronDown className="w-3.5 h-3.5 sm:hidden" />
                       <span className="hidden sm:inline">Show Signal</span>
                     </>
                   ) : (
                     <>
-                      <Maximize2 className="w-3.5 h-3.5 text-[#ff9eb0]" />
+                      <Maximize2 className="w-3.5 h-3.5 text-white" />
                       <ChevronUp className="w-3.5 h-3.5 sm:hidden" />
                       <span className="hidden sm:inline">Expand</span>
                     </>

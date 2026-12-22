@@ -49,30 +49,30 @@ export function formatFullPeriod(hashCode: string, date: Date = new Date()): str
 
 export function getDigitBallSrc(digit: number): string {
   const clamped = Math.max(0, Math.min(9, Math.floor(digit)));
-  return `/assets/nexo/ball_${clamped}.svg`;
+  return `./assets/nexo/ball_${clamped}.svg`;
 }
 
 export function getDigitColorMeta(digit: number): DigitColorMeta {
   if (digit === 0 || digit === 5) {
     return {
       name: 'Violet',
-      textClass: 'text-[#d896ff]',
-      dotColor: '#ae46db',
+      textClass: 'text-[#c984ff]',
+      dotColor: '#a838ff',
     };
   }
   if (digit === 1 || digit === 3 || digit === 7 || digit === 9) {
     return {
       name: 'Green',
-      textClass: 'text-[#52e3a8]',
-      dotColor: '#25bd7b',
+      textClass: 'text-[#39e59c]',
+      dotColor: '#1bc97a',
     };
   }
   return {
     name: 'Red',
-    textClass: 'text-[#ff758a]',
-    dotColor: '#ff3b5c',
+    textClass: 'text-[#ff3b3b]',
+    dotColor: '#ff1a24',
   };
 }
 
-export const SIGNAL_VIDEO_URL = '/assets/aistudio/ssstik.io_1797952413983_0dd8dfc2.mp4';
+export const SIGNAL_VIDEO_URL = './assets/aistudio/ssstik.io_1797952413983_0dd8dfc2.mp4';
 export const SITE_BACKGROUND_URL = 'https://neoxclub12.com/register?inviteCode=YJBB5BN';

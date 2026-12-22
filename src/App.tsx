@@ -118,11 +118,10 @@ export default function App() {
   };
 
   return (
-    <main className="relative w-screen h-[100dvh] overflow-hidden flex flex-col bg-[#050204] text-[#fff5f7] select-none">
-      {/* Subtle Ambient Obsidian-Crimson Backdrop */}
+    <main className="relative w-screen h-[100dvh] overflow-hidden flex flex-col bg-[#050203] text-[#f7f4f4] select-none">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(130,8,30,0.35)_0%,rgba(12,4,8,0.92)_46%,#050204_100%)]"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(145,4,14,0.38)_0%,rgba(10,2,3,0.92)_46%,#050203_100%)]"
       />
 
       {/* Portal Particle Burst FX Layer */}

@@ -54,9 +54,9 @@ export const PortalFxCanvas = forwardRef<PortalFxHandle>((_, ref) => {
     if (!ctx) return;
 
     spritesRef.current = [
-      makeGlowSprite('rgba(255, 36, 73, 0.96)', 'rgba(230, 12, 50, 0.34)'),
-      makeGlowSprite('rgba(255, 138, 158, 0.96)', 'rgba(255, 58, 92, 0.32)'),
-      makeGlowSprite('rgba(255, 240, 243, 0.96)', 'rgba(180, 12, 42, 0.3)'),
+      makeGlowSprite('rgba(255, 24, 34, 0.98)', 'rgba(217, 8, 20, 0.38)'),
+      makeGlowSprite('rgba(255, 68, 68, 0.96)', 'rgba(180, 8, 18, 0.34)'),
+      makeGlowSprite('rgba(255, 244, 244, 0.98)', 'rgba(196, 10, 22, 0.32)'),
     ];
 
     let W = 0;
@@ -146,16 +146,16 @@ export const PortalFxCanvas = forwardRef<PortalFxHandle>((_, ref) => {
       y,
       r: 6,
       maxR: big ? 132 : 76,
-      alpha: 0.92,
-      color: '#ff2449',
+      alpha: 0.94,
+      color: '#ff1a24',
     });
     shockwavesRef.current.push({
       x,
       y,
       r: 4,
       maxR: big ? 168 : 96,
-      alpha: 0.72,
-      color: '#ff9eb0',
+      alpha: 0.76,
+      color: '#ff474d',
     });
     if (big) {
       shockwavesRef.current.push({
