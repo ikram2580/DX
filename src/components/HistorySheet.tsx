@@ -30,7 +30,7 @@ export function HistorySheet({ open, entries, onClose, onClear }: HistorySheetPr
         <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
           <div className="flex items-center gap-2">
             <History className="w-4 h-4 text-[#ff2a32]" />
-            <h2 className="text-base font-bold text-white">Signal History</h2>
+            <h2 className="text-base font-bold text-white">Session Log</h2>
             <span className="text-xs text-white/55 font-period">({entries.length})</span>
           </div>
 
@@ -48,7 +48,7 @@ export function HistorySheet({ open, entries, onClose, onClear }: HistorySheetPr
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close history"
+              aria-label="Close session log"
               className="min-w-[36px] min-h-[36px] rounded-lg bg-white/5 hover:bg-white/10 grid place-items-center text-white/80 hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -60,9 +60,9 @@ export function HistorySheet({ open, entries, onClose, onClear }: HistorySheetPr
         <div className="flex-1 overflow-y-auto scrollbar-none divide-y divide-white/8 px-2 py-1">
           {entries.length === 0 ? (
             <div className="py-12 px-4 text-center">
-              <p className="text-sm font-medium text-white/80">No signals recorded yet</p>
+              <p className="text-sm font-medium text-white/80">No signals in this session</p>
               <p className="mt-1 text-xs text-white/50">
-                Tap Get Signal in the top video box to record your first prediction.
+                Tap Get Signal in the top box to display the current period number. Session entries clear on reload.
               </p>
             </div>
           ) : (

@@ -1,84 +1,58 @@
-import React, { useRef, useState } from 'react';
-import {
-  Clock,
-  Crosshair,
-  Flame,
-  History,
-  Orbit,
-  Radar,
-  ShieldCheck,
-  Volume2,
-  VolumeX,
-  Zap,
-} from 'lucide-react';
-import {
-  SIGNAL_VIDEO_URL,
-  SignalPrediction,
-  getDigitBallSrc,
-  getDigitColorMeta,
-} from '../utils/signalEngine';
+import React, { useEffect, useRef } from 'react';
+import { Clock, Crosshair, Flame, Radar, Zap } from 'lucide-react';
+import { SIGNAL_VIDEO_URL, getDigitBallSrc } from '../utils/signalEngine';
 
 interface SignalVideoHeaderProps {
   displayedPeriod: string;
   displayedNumber: number | null;
-  displayedPrediction: SignalPrediction | null;
   secondsLeft: number;
   isCharging: boolean;
   isRevealed: boolean;
   revealKey: number;
-  historyCount: number;
   stageRef: React.RefObject<HTMLDivElement | null>;
   onGenerate: () => void;
-  onOpenHistory: () => void;
 }
 
 export function SignalVideoHeader({
   displayedPeriod,
   displayedNumber,
-  displayedPrediction,
   secondsLeft,
   isCharging,
   isRevealed,
   revealKey,
-  historyCount,
   stageRef,
   onGenerate,
-  onOpenHistory,
 }: SignalVideoHeaderProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [isMuted, setIsMuted] = useState(true);
 
-  const toggleSound = () => {
-    const nextMuted = !isMuted;
-    setIsMuted(nextMuted);
-    if (videoRef.current) {
-      videoRef.current.muted = nextMuted;
-      if (!nextMuted) {
-        videoRef.current.play().catch(() => {
-          setIsMuted(true);
-        });
-      }
-    }
-  };
+  // Permanently silence background video (no music/audio)
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.defaultMuted = true;
+    vid.muted = true;
+    vid.volume = 0;
+    vid.play().catch(() => {
+      // Autoplay may be deferred on low-power mobile browsers.
+    });
+  }, []);
 
   const shortPeriod = displayedPeriod ? displayedPeriod.slice(-4) : '----';
-  const periodPrefix = displayedPeriod ? displayedPeriod.slice(0, -4) : '';
-  const colorMeta = displayedNumber !== null ? getDigitColorMeta(displayedNumber) : null;
   const countdownPct = Math.max(0, Math.min(100, (secondsLeft / 60) * 100));
 
   return (
     <header className="relative shrink-0 w-full z-20 px-2.5 pt-2.5 sm:px-4 sm:pt-3">
-      <div className="relative w-full max-w-6xl mx-auto rounded-[22px] overflow-hidden border border-[#ff242c]/45 bg-[#080203] shadow-[0_14px_38px_rgba(0,0,0,0.85),0_0_28px_rgba(217,8,20,0.24)]">
+      <div className="relative w-full max-w-6xl mx-auto min-h-[196px] sm:min-h-[214px] rounded-[22px] overflow-hidden border border-[#ff242c]/50 bg-[#050203] shadow-[0_14px_38px_rgba(0,0,0,0.85),0_0_28px_rgba(217,8,20,0.28)] flex flex-col justify-between">
         <video
           ref={videoRef}
           src={SIGNAL_VIDEO_URL}
           autoPlay
           loop
-          muted={isMuted}
+          muted
           playsInline
           preload="auto"
           aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover object-[50%_42%] scale-[1.03] pointer-events-none select-none"
+          className="absolute inset-0 w-full h-full object-cover object-[50%_46%] brightness-110 contrast-110 saturate-[1.15] pointer-events-none select-none"
         />
 
         <div
@@ -87,7 +61,7 @@ export function SignalVideoHeader({
         />
         <div
           aria-hidden="true"
-          className="signal-grid-overlay absolute inset-0 pointer-events-none opacity-65"
+          className="signal-grid-overlay absolute inset-0 pointer-events-none"
         />
         <div
           aria-hidden="true"
@@ -111,247 +85,141 @@ export function SignalVideoHeader({
           className="absolute right-2.5 bottom-3 w-3.5 h-3.5 border-r-2 border-b-2 border-[#ff262e]/85 pointer-events-none rounded-br-[2px]"
         />
 
-        <div className="relative z-10 flex flex-col sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center gap-2 sm:gap-5 px-3.5 pt-2.5 pb-3.5 sm:px-6 sm:py-4">
-          <div className="flex items-center justify-between sm:flex-col sm:items-start sm:justify-center gap-1.5 min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#d90814]/25 border border-[#ff2a32]/60 grid place-items-center shrink-0">
-                <Flame className="w-4 h-4 text-[#ff2a32]" strokeWidth={2.3} />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-[15px] sm:text-lg font-extrabold tracking-tight text-white leading-tight whitespace-nowrap truncate">
-                  NEXO Signal
-                </h1>
-                <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-white/85 font-period">
-                  <Clock className="w-3 h-3 text-[#ff2a32] shrink-0" />
-                  <span>{String(secondsLeft).padStart(2, '0')}s</span>
-                  <span aria-hidden="true" className="text-white/40">·</span>
-                  <span className="truncate">
-                    <span className="hidden md:inline text-white/60">{periodPrefix}</span>
-                    <strong className="text-white font-extrabold tracking-wide">#{shortPeriod}</strong>
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 sm:hidden shrink-0">
-              <button
-                type="button"
-                onClick={toggleSound}
-                aria-label={isMuted ? 'Unmute signal video' : 'Mute signal video'}
-                className="min-w-[40px] min-h-[40px] rounded-xl bg-black/60 border border-white/15 hover:border-[#ff262e]/75 grid place-items-center text-white/90 active:scale-95 transition-transform cursor-pointer"
-              >
-                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#ff2e36]" />}
-              </button>
-              <button
-                type="button"
-                onClick={onOpenHistory}
-                aria-label="Open signal history"
-                className="relative min-w-[40px] min-h-[40px] rounded-xl bg-black/60 border border-white/15 hover:border-[#ff262e]/75 grid place-items-center text-white/90 active:scale-95 transition-transform cursor-pointer"
-              >
-                <History className="w-4 h-4" />
-                {historyCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#e00818] text-[10px] font-bold text-white grid place-items-center leading-none">
-                    {historyCount > 9 ? '9+' : historyCount}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            <div className="hidden sm:flex items-center gap-2 mt-2 text-xs text-white/75">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#ff2e36]" />
-              <span>UTC Period Sync</span>
-              <span aria-hidden="true" className="text-white/35">·</span>
-              <span className="font-period tabular-nums text-white/90">
-                {displayedPeriod}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-center gap-4 sm:gap-5">
-            <div
-              ref={stageRef}
-              id="stageContainer"
-              className={`relative w-[108px] h-[108px] sm:w-[132px] sm:h-[132px] grid place-items-center shrink-0 ${
-                isCharging ? 'stage-charging' : ''
-              }`}
-            >
-              <svg
-                viewBox="0 0 140 140"
-                aria-hidden="true"
-                className={`absolute inset-0 w-full h-full pointer-events-none ${
-                  isCharging ? 'orbit-ring-fast' : 'orbit-ring-cw'
-                }`}
-              >
-                <circle
-                  cx="70"
-                  cy="70"
-                  r="64"
-                  fill="none"
-                  stroke="rgba(255, 32, 40, 0.42)"
-                  strokeWidth="1.5"
-                  strokeDasharray="10 8"
-                />
-                <path
-                  d="M 70 6 A 64 64 0 0 1 134 70"
-                  fill="none"
-                  stroke="#ff1a24"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-              </svg>
-
-              <svg
-                viewBox="0 0 140 140"
-                aria-hidden="true"
-                className={`absolute inset-[9px] w-[calc(100%-18px)] h-[calc(100%-18px)] pointer-events-none ${
-                  isCharging ? 'orbit-ring-fast-ccw' : 'orbit-ring-ccw'
-                }`}
-              >
-                <circle
-                  cx="70"
-                  cy="70"
-                  r="58"
-                  fill="none"
-                  stroke="rgba(255, 255, 255, 0.25)"
-                  strokeWidth="1.2"
-                  strokeDasharray="4 10"
-                />
-                <path
-                  d="M 70 128 A 58 58 0 0 1 14 70"
-                  fill="none"
-                  stroke="#ffeded"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-
-              {isRevealed && revealKey > 0 && (
-                <div key={`sonar-${revealKey}`} className="absolute inset-0 pointer-events-none">
-                  <span className="sonar-ring" />
-                  <span className="sonar-ring delay-1" />
-                  <span className="sonar-ring delay-2" />
-                </div>
-              )}
-
-              <div
-                aria-hidden="true"
-                className="w-[74px] h-[74px] sm:w-[90px] sm:h-[90px] rounded-full bg-[radial-gradient(circle,rgba(224,8,20,0.42)_0%,rgba(12,2,4,0.86)_68%,rgba(5,1,2,0.96)_100%)] border border-[#ff262e]/65 shadow-[inset_0_0_20px_rgba(255,26,36,0.52),0_0_26px_rgba(217,8,20,0.42)]"
-              />
-
-              <div className="absolute inset-0 grid place-items-center">
-                {displayedNumber !== null && !isCharging ? (
-                  <div
-                    key={revealKey}
-                    className="ball-reveal-enter grid place-items-center"
-                    aria-label={`Signal number ${displayedNumber}`}
-                  >
-                    <img
-                      src={getDigitBallSrc(displayedNumber)}
-                      alt={`Signal ball ${displayedNumber}`}
-                      draggable={false}
-                      className="ball-float-idle w-[64px] h-[64px] sm:w-[76px] sm:h-[76px] object-contain"
-                    />
-                  </div>
-                ) : (
-                  <div className="grid place-items-center text-center">
-                    {isCharging ? (
-                      <Radar className="w-8 h-8 sm:w-9 sm:h-9 text-[#ff2a32] orbit-ring-fast" strokeWidth={2.2} />
-                    ) : (
-                      <Crosshair className="w-8 h-8 sm:w-9 sm:h-9 text-white" strokeWidth={1.9} />
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-col items-start gap-1.5 min-w-[126px] sm:min-w-[144px]">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[#ff3840]">
-                <Orbit className="w-3.5 h-3.5 text-[#ff1a24] shrink-0" />
-                <span>{isCharging ? 'Scanning...' : displayedNumber !== null ? 'Active Signal' : 'Ready'}</span>
-              </div>
-
-              <div className="flex items-baseline gap-2">
-                <span className="font-period text-[26px] sm:text-[32px] font-extrabold leading-none text-white drop-shadow-[0_2px_12px_rgba(255,24,34,0.85)]">
-                  {isCharging ? '--' : displayedNumber !== null ? displayedNumber : '?'}
-                </span>
-                <span className="text-sm sm:text-base font-extrabold tracking-wide text-[#ffebeb]">
-                  {isCharging ? 'WAIT' : displayedPrediction ?? 'SIGNAL'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-white/85">
-                {colorMeta && !isCharging ? (
-                  <>
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: colorMeta.dotColor }}
-                      aria-hidden="true"
-                    />
-                    <span className={colorMeta.textClass}>{colorMeta.name}</span>
-                    <span aria-hidden="true" className="text-white/35">·</span>
-                    <span className="font-period">#{shortPeriod}</span>
-                  </>
-                ) : (
-                  <span className="text-white/70">Period #{shortPeriod}</span>
-                )}
-              </div>
-
-              <button
-                type="button"
-                disabled={isCharging}
-                onClick={onGenerate}
-                className="sm:hidden cta-crimson-sheen mt-0.5 min-h-[40px] px-4 rounded-xl bg-gradient-to-r from-[#9e040e] via-[#e00818] to-[#ff242c] border border-[#ff7070]/60 text-white text-xs font-bold tracking-wide inline-flex items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(224,8,20,0.52)] active:scale-95 transition-transform disabled:opacity-70 cursor-pointer whitespace-nowrap"
-              >
-                <Zap className="w-3.5 h-3.5 shrink-0" />
-                <span>{isCharging ? 'Scanning' : displayedNumber === null ? 'Get Signal' : 'Next Signal'}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="hidden sm:flex items-center justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={toggleSound}
-              aria-label={isMuted ? 'Unmute signal video' : 'Mute signal video'}
-              title={isMuted ? 'Enable video audio' : 'Mute video audio'}
-              className="min-w-[44px] min-h-[44px] rounded-xl bg-black/60 border border-white/15 hover:border-[#ff262e]/75 grid place-items-center text-white/90 hover:text-white active:scale-95 transition-all cursor-pointer"
-            >
-              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#ff2e36]" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenHistory}
-              aria-label="Open signal history"
-              className="relative min-h-[44px] px-3.5 rounded-xl bg-black/60 border border-white/15 hover:border-[#ff262e]/75 inline-flex items-center gap-2 text-xs font-semibold text-white/90 hover:text-white active:scale-95 transition-all cursor-pointer whitespace-nowrap"
-            >
-              <History className="w-4 h-4 text-[#ff2e36]" />
-              <span>History</span>
-              {historyCount > 0 && (
-                <span className="font-period text-[#ff444b]">{historyCount}</span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              disabled={isCharging}
-              onClick={onGenerate}
-              className="cta-crimson-sheen min-h-[44px] px-5 rounded-xl bg-gradient-to-r from-[#9e040e] via-[#e00818] to-[#ff242c] border border-[#ff7070]/65 text-white text-sm font-bold tracking-wide inline-flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(224,8,20,0.52)] hover:brightness-110 active:scale-95 transition-all disabled:opacity-70 cursor-pointer whitespace-nowrap"
-            >
-              <Zap className="w-4 h-4 shrink-0" />
-              <span>{isCharging ? 'Scanning...' : displayedNumber === null ? 'Get Signal' : 'Next Signal'}</span>
-            </button>
+        {/* Corner Period & Countdown Only */}
+        <div className="relative z-10 flex items-start justify-between px-3.5 pt-2.5 sm:px-5 sm:pt-3 pointer-events-none">
+          <div className="flex items-center gap-2 bg-black/45 backdrop-blur-[2px] border border-[#ff262e]/35 rounded-xl px-2.5 py-1">
+            <Flame className="w-3.5 h-3.5 text-[#ff2a32] shrink-0" strokeWidth={2.4} />
+            <span className="font-period text-xs sm:text-[13px] font-extrabold tracking-wide text-white tabular-nums">
+              #{shortPeriod}
+            </span>
+            <span aria-hidden="true" className="text-white/35">·</span>
+            <Clock className="w-3 h-3 text-[#ff2a32] shrink-0" />
+            <span className="font-period text-xs font-bold text-white/90 tabular-nums">
+              {String(secondsLeft).padStart(2, '0')}s
+            </span>
           </div>
         </div>
 
-        <div
-          aria-hidden="true"
-          className="relative h-[3px] w-full bg-white/10 overflow-hidden"
-        >
+        {/* Dead-Center Orbital Number Ball */}
+        <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none pb-11 sm:pb-12">
           <div
-            className="h-full bg-gradient-to-r from-[#8a000a] via-[#ff1a24] to-[#ffffff] transition-transform duration-700 ease-linear origin-left"
-            style={{ transform: `scaleX(${countdownPct / 100})` }}
-          />
+            ref={stageRef}
+            id="stageContainer"
+            className={`relative w-[108px] h-[108px] sm:w-[132px] sm:h-[132px] grid place-items-center ${
+              isCharging ? 'stage-charging' : ''
+            }`}
+          >
+            <svg
+              viewBox="0 0 140 140"
+              aria-hidden="true"
+              className={`absolute inset-0 w-full h-full pointer-events-none ${
+                isCharging ? 'orbit-ring-fast' : 'orbit-ring-cw'
+              }`}
+            >
+              <circle
+                cx="70"
+                cy="70"
+                r="64"
+                fill="none"
+                stroke="rgba(255, 32, 40, 0.55)"
+                strokeWidth="1.6"
+                strokeDasharray="10 8"
+              />
+              <path
+                d="M 70 6 A 64 64 0 0 1 134 70"
+                fill="none"
+                stroke="#ff1a24"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            <svg
+              viewBox="0 0 140 140"
+              aria-hidden="true"
+              className={`absolute inset-[9px] w-[calc(100%-18px)] h-[calc(100%-18px)] pointer-events-none ${
+                isCharging ? 'orbit-ring-fast-ccw' : 'orbit-ring-ccw'
+              }`}
+            >
+              <circle
+                cx="70"
+                cy="70"
+                r="58"
+                fill="none"
+                stroke="rgba(255, 255, 255, 0.34)"
+                strokeWidth="1.2"
+                strokeDasharray="4 10"
+              />
+              <path
+                d="M 70 128 A 58 58 0 0 1 14 70"
+                fill="none"
+                stroke="#ffeded"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            {isRevealed && revealKey > 0 && (
+              <div key={`sonar-${revealKey}`} className="absolute inset-0 pointer-events-none">
+                <span className="sonar-ring" />
+                <span className="sonar-ring delay-1" />
+                <span className="sonar-ring delay-2" />
+              </div>
+            )}
+
+            <div
+              aria-hidden="true"
+              className="w-[74px] h-[74px] sm:w-[90px] sm:h-[90px] rounded-full bg-[radial-gradient(circle,rgba(224,8,20,0.34)_0%,rgba(12,2,4,0.52)_68%,rgba(5,1,2,0.72)_100%)] border border-[#ff262e]/70 shadow-[inset_0_0_20px_rgba(255,26,36,0.48),0_0_26px_rgba(217,8,20,0.4)]"
+            />
+
+            <div className="absolute inset-0 grid place-items-center">
+              {displayedNumber !== null && !isCharging ? (
+                <div
+                  key={revealKey}
+                  className="ball-reveal-enter grid place-items-center"
+                  aria-label={`Signal number ${displayedNumber}`}
+                >
+                  <img
+                    src={getDigitBallSrc(displayedNumber)}
+                    alt={`Signal ball ${displayedNumber}`}
+                    draggable={false}
+                    className="ball-float-idle w-[68px] h-[68px] sm:w-[82px] sm:h-[82px] object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="grid place-items-center text-center">
+                  {isCharging ? (
+                    <Radar className="w-8 h-8 sm:w-9 sm:h-9 text-[#ff2a32] orbit-ring-fast" strokeWidth={2.3} />
+                  ) : (
+                    <Crosshair className="w-8 h-8 sm:w-9 sm:h-9 text-white/90 drop-shadow-[0_0_10px_rgba(255,26,36,0.85)]" strokeWidth={1.9} />
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom-Center Trigger Button Only */}
+        <div className="relative z-20 flex flex-col items-center justify-end gap-2 pt-24 sm:pt-28">
+          <button
+            type="button"
+            disabled={isCharging}
+            onClick={onGenerate}
+            className="cta-crimson-sheen min-h-[38px] sm:min-h-[40px] px-5 rounded-xl bg-gradient-to-r from-[#9e040e] via-[#e00818] to-[#ff242c] border border-[#ff7070]/65 text-white text-xs sm:text-sm font-bold tracking-wide inline-flex items-center justify-center gap-1.5 shadow-[0_6px_22px_rgba(224,8,20,0.58)] hover:brightness-110 active:scale-95 transition-all disabled:opacity-70 cursor-pointer whitespace-nowrap"
+          >
+            <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span>{isCharging ? '...' : displayedNumber === null ? 'Get Signal' : 'Next Signal'}</span>
+          </button>
+
+          <div
+            aria-hidden="true"
+            className="relative h-[3px] w-full bg-white/10 overflow-hidden"
+          >
+            <div
+              className="h-full bg-gradient-to-r from-[#8a000a] via-[#ff1a24] to-[#ffffff] transition-transform duration-700 ease-linear origin-left"
+              style={{ transform: `scaleX(${countdownPct / 100})` }}
+            />
+          </div>
         </div>
       </div>
     </header>

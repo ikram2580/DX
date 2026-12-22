@@ -1,32 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ClubViewport } from './components/ClubViewport';
 import { HistorySheet } from './components/HistorySheet';
 import { PortalFxCanvas, PortalFxHandle } from './components/PortalFxCanvas';
 import { SignalVideoHeader } from './components/SignalVideoHeader';
 import {
   SignalHistoryEntry,
-  SignalPrediction,
   formatFullPeriod,
   getDigitColorMeta,
   getPeriodAndResult,
 } from './utils/signalEngine';
 
-const HISTORY_STORAGE_KEY = 'nexo_crimson_signal_history_v1';
-
-function loadInitialHistory(): SignalHistoryEntry[] {
-  try {
-    const raw = window.localStorage.getItem(HISTORY_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, 30) : [];
-  } catch {
-    return [];
-  }
-}
-
 export default function App() {
   const fxRef = useRef<PortalFxHandle | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const lastPeriodRef = useRef<string>('');
+  const hasActivatedRef = useRef<boolean>(false);
 
   const [isCharging, setIsCharging] = useState(false);
   const [isRevealed, setIsRevealed] = useState(false);
@@ -37,62 +25,31 @@ export default function App() {
 
   const [displayedPeriod, setDisplayedPeriod] = useState<string>(() => {
     const initial = getPeriodAndResult();
-    return formatFullPeriod(initial.hashCode);
+    const formatted = formatFullPeriod(initial.hashCode);
+    lastPeriodRef.current = formatted;
+    return formatted;
   });
   const [displayedNumber, setDisplayedNumber] = useState<number | null>(null);
-  const [displayedPrediction, setDisplayedPrediction] = useState<SignalPrediction | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number>(() => 60 - new Date().getUTCSeconds());
-  const [history, setHistory] = useState<SignalHistoryEntry[]>(loadInitialHistory);
+  // Session-only log (no localStorage persistence, no fabricated profit/jackpot outcomes)
+  const [sessionSignals, setSessionSignals] = useState<SignalHistoryEntry[]>([]);
 
-  // Sync UTC countdown and period banner every second
-  useEffect(() => {
-    const tick = () => {
-      const now = new Date();
-      setSecondsLeft(60 - now.getUTCSeconds());
-      const result = getPeriodAndResult(now);
-      const fullPeriod = formatFullPeriod(result.hashCode, now);
-      setDisplayedPeriod((prev) => {
-        if (prev !== fullPeriod) {
-          return fullPeriod;
-        }
-        return prev;
-      });
-    };
+  const applySignalResult = useCallback((now: Date, recordEntry: boolean) => {
+    const result = getPeriodAndResult(now);
+    const fullPeriod = formatFullPeriod(result.hashCode, now);
+    const colorMeta = getDigitColorMeta(result.singleNum);
 
-    tick();
-    const intervalId = window.setInterval(tick, 1000);
-    return () => window.clearInterval(intervalId);
-  }, []);
+    lastPeriodRef.current = fullPeriod;
+    setDisplayedPeriod(fullPeriod);
+    setDisplayedNumber(result.singleNum);
+    setIsCharging(false);
+    setIsRevealed(true);
+    setRevealKey((k) => k + 1);
+    setFlashKey((k) => k + 1);
 
-  // Persist history to localStorage
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
-    } catch {
-      // ignore storage quota issues
-    }
-  }, [history]);
-
-  const handleGenerate = () => {
-    if (isCharging) return;
-    setIsCharging(true);
-    setIsRevealed(false);
-
-    const completeReveal = () => {
-      const now = new Date();
-      const result = getPeriodAndResult(now);
-      const fullPeriod = formatFullPeriod(result.hashCode, now);
-      const colorMeta = getDigitColorMeta(result.singleNum);
-
-      setDisplayedPeriod(fullPeriod);
-      setDisplayedNumber(result.singleNum);
-      setDisplayedPrediction(result.pred);
-      setIsCharging(false);
-      setIsRevealed(true);
-      setRevealKey((k) => k + 1);
-      setFlashKey((k) => k + 1);
-
-      setHistory((prev) => {
+    if (recordEntry) {
+      setSessionSignals((prev) => {
+        if (prev[0]?.fullPeriod === fullPeriod) return prev;
         const entry: SignalHistoryEntry = {
           id: `${fullPeriod}-${Date.now()}`,
           fullPeriod,
@@ -104,6 +61,40 @@ export default function App() {
         };
         return [entry, ...prev].slice(0, 30);
       });
+    }
+  }, []);
+
+  // Sync UTC countdown and auto-update signal when the period rolls over (after user starts)
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date();
+      setSecondsLeft(60 - now.getUTCSeconds());
+      const result = getPeriodAndResult(now);
+      const fullPeriod = formatFullPeriod(result.hashCode, now);
+
+      if (lastPeriodRef.current !== fullPeriod) {
+        if (hasActivatedRef.current) {
+          applySignalResult(now, true);
+        } else {
+          lastPeriodRef.current = fullPeriod;
+          setDisplayedPeriod(fullPeriod);
+        }
+      }
+    };
+
+    tick();
+    const intervalId = window.setInterval(tick, 1000);
+    return () => window.clearInterval(intervalId);
+  }, [applySignalResult]);
+
+  const handleGenerate = () => {
+    if (isCharging) return;
+    hasActivatedRef.current = true;
+    setIsCharging(true);
+    setIsRevealed(false);
+
+    const completeReveal = () => {
+      applySignalResult(new Date(), true);
     };
 
     if (fxRef.current) {
@@ -114,7 +105,7 @@ export default function App() {
   };
 
   const handleClearHistory = () => {
-    setHistory([]);
+    setSessionSignals([]);
   };
 
   return (
@@ -141,15 +132,12 @@ export default function App() {
         <SignalVideoHeader
           displayedPeriod={displayedPeriod}
           displayedNumber={displayedNumber}
-          displayedPrediction={displayedPrediction}
           secondsLeft={secondsLeft}
           isCharging={isCharging}
           isRevealed={isRevealed}
           revealKey={revealKey}
-          historyCount={history.length}
           stageRef={stageRef}
           onGenerate={handleGenerate}
-          onOpenHistory={() => setIsHistoryOpen(true)}
         />
       )}
 
@@ -160,10 +148,10 @@ export default function App() {
         onOpenHistory={() => setIsHistoryOpen(true)}
       />
 
-      {/* Signal History Bottom Sheet */}
+      {/* Session Signal Log Sheet */}
       <HistorySheet
         open={isHistoryOpen}
-        entries={history}
+        entries={sessionSignals}
         onClose={() => setIsHistoryOpen(false)}
         onClear={handleClearHistory}
       />
