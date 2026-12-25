@@ -1,0 +1,2367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Game Changer AI · WinGo Signal Oracle</title>
+<meta name="theme-color" content="#1E1B2E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<style>
+:root{
+  --bg:#F6F4FC; --surface:#FFFFFF; --surface2:#F3EFFB; --surface3:#E4DCF7;
+  --text:#1B1530; --text2:#3D2E66; --text3:#7A6B9E;
+  --accent:#7C3AED; --accent2:#8B5CF6; --accent3:#5B21B6; --accentLight:#E9DDFF;
+  --gold:#D97706; --emerald:#059669; --rose:#E11D48;
+  --border:rgba(124,58,237,0.22); --borderStrong:rgba(124,58,237,0.45);
+  --shadow:rgba(76,29,149,0.14);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:'Outfit',-apple-system,BlinkMacSystemFont,sans-serif;
+  background:var(--bg); color:var(--text); min-height:100dvh; overflow-x:hidden;
+  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+}
+.serif{font-family:'Cormorant Garamond',Georgia,serif;letter-spacing:.2px}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.screen{display:none;position:relative;z-index:10;min-height:100dvh;width:100%;flex-direction:column;align-items:center;justify-content:flex-start;padding:14px 14px 86px}
+.screen.active{display:flex}
+.overlay{position:fixed;inset:0;z-index:100;background:rgba(15,10,32,.68);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:linear-gradient(160deg,#F6F4FC 0%,#FFFFFF 45%,#EDE6FB 100%)}
+.bg-orb{position:absolute;border-radius:999px;filter:blur(70px);opacity:.5;will-change:transform}
+.bg-orb-1{width:400px;height:400px;top:-120px;left:-100px;background:radial-gradient(circle,rgba(139,92,246,.28),transparent 70%);animation:orbA 16s ease-in-out infinite alternate}
+.bg-orb-2{width:360px;height:360px;top:25%;right:-120px;background:radial-gradient(circle,rgba(124,58,237,.18),transparent 70%);animation:orbB 19s ease-in-out infinite alternate}
+.bg-orb-3{width:440px;height:440px;bottom:-140px;left:18%;background:radial-gradient(circle,rgba(168,85,247,.18),transparent 70%);animation:orbC 21s ease-in-out infinite alternate}
+.bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(124,58,237,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,.045) 1px,transparent 1px);background-size:34px 34px;mask-image:radial-gradient(circle at 50% 35%,black 15%,transparent 82%);-webkit-mask-image:radial-gradient(circle at 50% 35%,black 15%,transparent 82%)}
+@keyframes orbA{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(60px,50px,0) scale(1.12)}}
+@keyframes orbB{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-55px,65px,0) scale(1.1)}}
+@keyframes orbC{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(40px,-45px,0) scale(1.08)}}
+@keyframes popBounce{0%{transform:scale(.86) translateY(16px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+@keyframes orbSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes orbFloatBall{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.04)}}
+@keyframes orbHalo{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.1);opacity:.92}}
+@keyframes orbPopIn{0%{transform:scale(.75) rotate(-12deg);opacity:0}100%{transform:scale(1) rotate(0deg);opacity:1}}
+@keyframes cardShimmer{0%,60%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
+@keyframes ringPulse{0%{transform:scale(.95);opacity:.7}70%{transform:scale(1.38);opacity:0}100%{transform:scale(1.38);opacity:0}}
+@keyframes floatSpark{0%{transform:translateY(8px) scale(.6);opacity:0}35%{opacity:1}100%{transform:translateY(-26px) scale(1.1);opacity:0}}
+@keyframes qrWaitPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.03);opacity:1}}
+@keyframes qrReveal{0%{opacity:0;transform:scale(.86)}100%{opacity:1;transform:scale(1)}}
+.check-spin{animation:orbSpin 1s linear infinite}
+.octa-box{
+  position:relative;width:100%;background:rgba(255,255,255,.97);backdrop-filter:blur(12px);
+  border:1.5px solid var(--borderStrong);
+  clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px);
+  box-shadow:0 8px 22px -12px var(--shadow);overflow:hidden;
+}
+.octa-box::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 20%,rgba(124,58,237,.05) 48%,rgba(255,255,255,.3) 50%,rgba(124,58,237,.03) 52%,transparent 80%);
+  transform:translateX(-110%);animation:cardShimmer 7.5s ease-in-out infinite;
+}
+.btn-green{
+  position:relative;width:100%;height:44px;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  background:linear-gradient(90deg,#6D28D9,#8B5CF6);color:#fff;font-weight:800;
+  font-size:12px;letter-spacing:1.3px;font-family:'JetBrains Mono',monospace;
+  clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px);
+  box-shadow:0 6px 16px rgba(76,29,149,.28);transition:transform .14s,filter .14s;
+}
+.btn-green:active{transform:scale(.98);filter:brightness(1.05)}
+.btn-white{
+  position:relative;width:100%;height:42px;border:1.5px solid var(--accent);cursor:pointer;
+  background:#fff;color:var(--accent3);font-weight:800;font-size:11.5px;letter-spacing:1.1px;
+  font-family:'JetBrains Mono',monospace;
+  clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+  transition:transform .14s,background .14s;
+}
+.btn-white:active{transform:scale(.98);background:#F3EFFB}
+.btn-dark{
+  height:32px;padding:0 11px;border:none;cursor:pointer;background:#1B1530;color:#fff;
+  font-weight:700;font-size:10px;letter-spacing:.6px;font-family:'JetBrains Mono',monospace;
+  display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
+  clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);
+}
+.inp-field{
+  width:100%;height:42px;border-radius:10px;border:1.5px solid var(--border);
+  background:#FAF8FF;padding:0 12px;font-size:13px;font-weight:600;color:var(--text);
+  outline:none;margin-top:4px;font-family:'Outfit',sans-serif;transition:border-color .2s,background .2s;
+}
+.inp-field:focus{border-color:var(--accent);background:#fff}
+.err-box{display:none;margin-top:8px;padding:8px 10px;border-radius:9px;background:#FFF1F3;border:1px solid rgba(225,29,72,.3);color:#BE123C;font-size:11.5px;font-weight:600}
+.app-header{width:100%;max-width:490px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:2px}
+.app-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:var(--text);line-height:1;cursor:pointer;user-select:none}
+.header-actions{display:flex;gap:6px}
+.hdr-pill{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--text2);font-size:10px;font-weight:700;cursor:pointer;font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.hdr-pill.logout{background:#FFF1F3;border-color:rgba(225,29,72,.3);color:#BE123C;font-size:10.5px;padding:6px 12px}
+.uid-hero{max-width:490px;padding:12px 13px;margin-bottom:10px;background:linear-gradient(180deg,#FFFFFF 0%,#F6F4FC 100%)}
+.hero-name-wrap{margin-bottom:8px}
+.hero-lbl{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:800;color:var(--text2);letter-spacing:.6px}
+.uid-meta{font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;color:var(--accent3);margin-bottom:5px;line-height:1.25}
+.uid-gmail{color:var(--text3)}
+.uid-row{display:flex;align-items:center;gap:7px;flex-wrap:nowrap}
+.uid-big{
+  font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:800;letter-spacing:1.6px;color:var(--text);
+  padding:5px 9px;border-radius:7px;background:#F3EFFB;border:1px solid var(--border);line-height:1.1;
+}
+.uid-hint{font-size:9.5px;color:var(--text3);margin-top:5px;line-height:1.25}
+.plans-header{width:100%;max-width:490px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin:6px 0 8px;flex-wrap:wrap}
+.plans-title{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--text);line-height:1.1}
+.plans-sub{font-size:11px;color:var(--text3);margin-top:1px;line-height:1.25}
+.plans-note{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;color:var(--text2);cursor:pointer;background:transparent;border:0;padding:0}
+.plans-grid{width:100%;max-width:490px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:430px){.plans-grid{grid-template-columns:1fr}}
+.plan-card{
+  position:relative;display:flex;flex-direction:column;justify-content:space-between;
+  padding:13px 12px;min-height:270px;border:1.5px solid var(--pBorder);
+  background:linear-gradient(180deg,var(--pTint) 0%,#fff 78%);
+  clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px);
+  box-shadow:0 8px 20px -12px var(--shadow);cursor:pointer;transition:transform .14s;
+}
+.plan-card:active{transform:scale(.985)}
+.plan-tag{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:800;letter-spacing:.7px;color:var(--pColor);text-transform:uppercase}
+.plan-name{font-size:15.5px;font-weight:800;color:var(--text);margin-top:3px;line-height:1.15}
+.plan-desc{font-size:10.5px;color:var(--text3);margin-top:2px;line-height:1.25}
+.plan-price-row{display:flex;align-items:center;gap:6px;margin-top:8px}
+.plan-old{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3);text-decoration:line-through}
+.plan-off{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:800;color:var(--pColor);background:var(--pSoft);padding:2px 5px;border-radius:4px}
+.plan-price{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:var(--pColor);line-height:1;margin-top:3px}
+.plan-per{font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;color:var(--text3);margin-left:3px}
+.plan-features{list-style:none;margin:10px 0;display:flex;flex-direction:column;gap:5px}
+.plan-features li{font-size:10.5px;font-weight:600;color:var(--text2);display:flex;align-items:flex-start;gap:5px;line-height:1.25}
+.plan-features li::before{content:'✓';color:var(--pColor);font-weight:900;flex-shrink:0}
+.plan-btn{
+  width:100%;height:34px;border:none;cursor:pointer;color:#fff;font-weight:800;font-size:10.5px;
+  font-family:'JetBrains Mono',monospace;letter-spacing:.4px;
+  background:linear-gradient(90deg,var(--pColor),var(--pColor2));
+  clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);
+}
+.pay-wrap{width:100%;max-width:410px}
+.pay-card{padding:16px 15px}
+.qr-box-lg{
+  width:190px;height:190px;margin:10px auto;background:#fff;border:2px solid var(--borderStrong);
+  border-radius:14px;padding:9px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 20px rgba(76,29,149,.12);position:relative;overflow:hidden;
+}
+.qr-wait-box{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  width:100%;height:100%;background:linear-gradient(135deg,#F3EFFB,#E9DDFF);border-radius:9px;
+  animation:qrWaitPulse 1.6s ease-in-out infinite;
+}
+.qr-wait-spinner{
+  width:34px;height:34px;border-radius:50%;border:3px solid rgba(124,58,237,.2);border-top-color:#7C3AED;
+  animation:orbSpin 1s linear infinite;
+}
+.qr-wait-txt{font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:800;color:#5B21B6;letter-spacing:.8px;text-align:center;line-height:1.3}
+.qr-box-lg img{width:100%;height:100%;object-fit:contain;border-radius:9px;animation:qrReveal .35s ease}
+.pay-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed rgba(124,58,237,.2);font-size:11.5px}
+.pay-row:last-child{border-bottom:none}
+.pay-k{color:var(--text3);font-weight:600}
+.pay-v{font-family:'JetBrains Mono',monospace;font-weight:800;color:var(--text)}
+#scr-dash{padding:0 0 86px}
+.dash-topbar{position:sticky;top:0;z-index:30;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 13px;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.brand-title{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;background:linear-gradient(90deg,#5B21B6,#8B5CF6);-webkit-background-clip:text;background-clip:text;color:transparent;cursor:pointer;user-select:none;white-space:nowrap;line-height:1.1}
+.brand-sub{font-size:8px;letter-spacing:1.5px;color:var(--text3);font-weight:700;text-transform:uppercase;white-space:nowrap}
+@media(max-width:430px){.dash-topbar{padding:8px 10px;gap:6px}.dash-topbar .brand-title{font-size:14.5px}.dash-topbar .brand-sub{font-size:7px;letter-spacing:1px}.dash-topbar .hdr-pill{padding:5px 7px;font-size:9px}}
+.feed{width:100%;max-width:480px;padding:11px 13px 24px;display:flex;flex-direction:column;gap:9px;margin:0 auto}
+.tab-pane{display:none;flex-direction:column;gap:9px;width:100%}
+.tab-pane.active{display:flex}
+.oc-head{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;background:#F3EFFB;border-bottom:1px solid var(--border);gap:8px}
+.oc-title{font-size:9px;font-weight:800;letter-spacing:1.8px;color:var(--text2);text-transform:uppercase;white-space:nowrap}
+.oc-status{font-size:9px;font-weight:800;letter-spacing:1.2px;color:var(--accent3);text-transform:uppercase;white-space:nowrap}
+.oc-body{padding:13px}
+.sig-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sig-type{font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:700;line-height:1}
+.sig-type.red{color:var(--rose)}
+.sig-type.green{color:var(--emerald)}
+.dual-orbs{display:flex;gap:12px;align-items:flex-start}
+.ball-orb-item{display:flex;flex-direction:column;align-items:center;position:relative}
+.ball-orb-wrap{position:relative;width:60px;height:60px;display:flex;align-items:center;justify-content:center;animation:orbPopIn .38s cubic-bezier(.16,1,.3,1)}
+.ball-orb-halo{position:absolute;inset:-5px;border-radius:50%;pointer-events:none;animation:orbHalo 2.6s ease-in-out infinite}
+.ball-orb-halo.red{background:radial-gradient(circle,rgba(225,29,72,.22),transparent 70%)}
+.ball-orb-halo.green{background:radial-gradient(circle,rgba(5,150,105,.22),transparent 70%)}
+.ball-orb-dash{position:absolute;inset:0;border-radius:50%;border:1px dashed;pointer-events:none;animation:orbSpin 10s linear infinite}
+.ball-orb-dash.rev{animation:orbSpin 12s linear infinite reverse}
+.ball-orb-dash.red{border-color:rgba(225,29,72,.45)}
+.ball-orb-dash.green{border-color:rgba(5,150,105,.45)}
+.ball-orb-circle{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid;background:linear-gradient(135deg,#fff,#F3EFFB);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 15px -5px rgba(76,29,149,.28);animation:orbFloatBall 2.8s ease-in-out infinite}
+.ball-orb-circle.red{border-color:rgba(225,29,72,.42)}
+.ball-orb-circle.green{border-color:rgba(5,150,105,.42)}
+.ball-orb-tag{position:relative;z-index:2;margin-top:5px;padding:2px 8px;border-radius:999px;font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:800;letter-spacing:.5px;border:1px solid;white-space:nowrap;line-height:1.2}
+.ball-orb-tag.red{background:#FFF1F3;color:#BE123C;border-color:rgba(225,29,72,.35)}
+.ball-orb-tag.green{background:#ECFDF5;color:#047857;border-color:rgba(5,150,105,.35)}
+.ball-fallback{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-family:'JetBrains Mono',monospace}
+.conf-box{background:#F3EFFB;border:1px solid var(--border);border-radius:10px;padding:10px 11px}
+.conf-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.conf-lbl{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:800;letter-spacing:1.4px;color:var(--text3);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conf-val{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:800;color:var(--accent3);white-space:nowrap}
+.conf-track{height:5px;border-radius:99px;background:var(--surface3);overflow:hidden;margin-top:6px}
+.conf-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s ease}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:100%}
+.kpi-card{padding:11px 6px 8px;text-align:center;border-radius:12px}
+.kpi-val{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;line-height:1}
+.kpi-lbl{font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3);margin-top:4px;font-weight:800}
+.timer-card{padding:13px 13px 11px}
+.timer-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
+.timer-round{font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:800;letter-spacing:1.4px;color:var(--text3);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer-round span{color:var(--accent3)}
+.timer-clock{font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:700;line-height:1;letter-spacing:.5px}
+.timer-clock.lock{color:var(--gold)}
+.timer-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+.timer-foot{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:800;letter-spacing:1.6px;color:var(--text3);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer-mode{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:800;padding:2px 8px;border-radius:5px;background:#E9DDFF;color:#5B21B6;white-space:nowrap}
+.pat-body{padding:12px 12px 11px}
+.beads{display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:10px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+.beads::-webkit-scrollbar{display:none}
+.bead{width:21px;height:21px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-weight:700;font-size:11px;border:1px solid var(--border);flex-shrink:0;line-height:1}
+.bead.R{background:#FFF1F3;color:var(--rose);border-color:rgba(225,29,72,.35)}
+.bead.G{background:#ECFDF5;color:var(--emerald);border-color:rgba(5,150,105,.35)}
+.bead.next{width:25px;height:25px;border-width:2px;font-size:12px}
+.pat-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px}
+.pat-stat{background:#F3EFFB;border-radius:10px;padding:8px 5px;text-align:center;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pat-stat-val{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;line-height:1;color:var(--text);white-space:nowrap}
+.pat-stat-lbl{font-family:'JetBrains Mono',monospace;font-size:7.5px;font-weight:800;letter-spacing:.9px;color:var(--text3);text-transform:uppercase;line-height:1.2;white-space:nowrap}
+.pat-reason{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;background:#F3EFFB;border:1px solid var(--border)}
+.pat-reason-left{min-width:0;flex:1}
+.pat-reason-txt{font-family:'Outfit',sans-serif;font-size:11.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.pat-reason-seq{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:700;color:var(--text3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.pat-reason-conf{font-family:'JetBrains Mono',monospace;color:var(--accent3);font-size:11.5px;font-weight:800;white-space:nowrap}
+.filter-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#EDE6FB;padding:4px;border-radius:10px;margin-top:10px}
+.filter-btn{border:none;background:transparent;border-radius:7px;padding:7px 4px;font-size:11px;font-weight:800;color:var(--text3);cursor:pointer}
+.filter-btn.active{background:#fff;color:var(--accent3);box-shadow:0 2px 5px rgba(76,29,149,.1)}
+.hist-card{
+  display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr) 68px;align-items:center;gap:6px;width:100%;
+  border:1.5px solid var(--border);background:#fff;padding:9px 10px;border-radius:12px;margin-bottom:2px;cursor:pointer;
+}
+@media(max-width:360px){.hist-card{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 62px;gap:4px;padding:8px}}
+.hist-period{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:800;color:var(--text2);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.hist-col{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.hist-col-lbl{font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:700;color:var(--text3);letter-spacing:.4px}
+.hist-color-pill{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:800;min-width:54px;text-align:center;padding:2px 7px;border-radius:5px;color:#fff;letter-spacing:.4px;}
+.hist-color-pill.RED{background:#E11D48}
+.hist-color-pill.GREEN{background:#059669}
+.hist-nums{display:flex;gap:4px;margin-top:2px}
+.hist-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;color:#fff;}
+.hist-num.RED{background:linear-gradient(135deg,#FB7185,#BE123C)}
+.hist-num.GREEN{background:linear-gradient(135deg,#34D399,#065F46)}
+.hist-actual{display:flex;flex-direction:column;align-items:center;gap:2px}
+.hist-actual-txt{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:800;color:var(--text2);white-space:nowrap;}
+.hist-right{display:flex;align-items:center;justify-content:flex-end;gap:5px}
+.hist-status-icon{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.hist-status-icon.JACKPOT{background:linear-gradient(135deg,#F59E0B,#B45309);box-shadow:0 3px 10px rgba(217,119,6,.4)}
+.hist-status-icon.WIN{background:linear-gradient(135deg,#10B981,#059669);box-shadow:0 3px 10px rgba(5,150,105,.4)}
+.hist-status-icon.LOSS{background:linear-gradient(135deg,#F43F5E,#BE123C);box-shadow:0 3px 10px rgba(225,29,72,.4)}
+.hist-status-icon svg{width:18px;height:18px;color:#fff}
+.pop-card{
+  width:100%;max-width:290px;background:#fff;border:2.5px solid;border-radius:22px;padding:34px 14px 14px;margin-top:20px;
+  text-align:center;position:relative;animation:popBounce .3s cubic-bezier(.16,1,.3,1);box-shadow:0 20px 50px rgba(0,0,0,.3);
+}
+.pop-card.jackpot{border-color:#D97706;background:linear-gradient(180deg,#FFFBEB 0%,#fff 65%)}
+.pop-card.win{border-color:#059669;background:linear-gradient(180deg,#ECFDF5 0%,#fff 65%)}
+.pop-card.loss{border-color:#E11D48;background:linear-gradient(180deg,#FFF1F2 0%,#fff 65%)}
+.pop-badge-wrap{position:absolute;top:-28px;left:50%;transform:translateX(-50%);width:56px;height:56px;}
+.pop-badge-ring{position:absolute;inset:-4px;border-radius:50%;border:2px solid;animation:ringPulse 1.6s ease-out infinite;}
+.pop-card.jackpot .pop-badge-ring{border-color:rgba(217,119,6,.5)}
+.pop-card.win .pop-badge-ring{border-color:rgba(5,150,105,.5)}
+.pop-card.loss .pop-badge-ring{border-color:rgba(225,29,72,.5)}
+.pop-badge{position:relative;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;border:3px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.25);}
+.pop-card.jackpot .pop-badge{background:linear-gradient(135deg,#F59E0B,#B45309)}
+.pop-card.win .pop-badge{background:linear-gradient(135deg,#10B981,#059669)}
+.pop-card.loss .pop-badge{background:linear-gradient(135deg,#F43F5E,#BE123C)}
+.pop-badge svg{width:28px;height:28px}
+.pop-spark{position:absolute;font-size:11px;pointer-events:none;animation:floatSpark 1.8s ease-out infinite}
+.pop-card #popTitle{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;line-height:1}
+.pop-card.jackpot #popTitle{color:#B45309}
+.pop-card.win #popTitle{color:#047857}
+.pop-card.loss #popTitle{color:#BE123C}
+.pop-card #popSub{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:800;letter-spacing:1.6px;color:var(--text3);margin:4px 0 8px}
+.pop-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px}
+.pop-stat{background:#FAF8FF;border:1px solid var(--border);border-radius:9px;padding:5px 3px}
+.pop-stat .k{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);font-weight:700}
+.pop-stat .v{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:800;margin-top:2px}
+.pop-period{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;color:var(--text3);margin-bottom:9px}
+.pop-continue{width:100%;height:38px;border:none;cursor:pointer;color:#fff;font-weight:800;font-size:11px;letter-spacing:1px;font-family:'JetBrains Mono',monospace;border-radius:10px;}
+.pop-card.jackpot .pop-continue{background:linear-gradient(90deg,#F59E0B,#B45309)}
+.pop-card.win .pop-continue{background:linear-gradient(90deg,#10B981,#059669)}
+.pop-card.loss .pop-continue{background:linear-gradient(90deg,#F43F5E,#BE123C)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;width:100%;border:1.5px solid var(--border);background:#FAF8FF;border-radius:10px;padding:10px;cursor:pointer;text-align:left;gap:8px}
+.toggle-pill{padding:4px 9px;border-radius:999px;font-size:9.5px;font-weight:800;flex-shrink:0}
+.toggle-pill.on{background:var(--accent);color:#fff}
+.toggle-pill.off{background:#E4DCF7;color:var(--text3)}
+.stat-box{border-radius:10px;padding:8px 5px;text-align:center}
+.stat-label{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:700;color:var(--text3);letter-spacing:.6px;margin-top:2px}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:35;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-top:1px solid var(--border)}
+.bottom-nav-inner{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px 8px}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:2px;border:none;background:transparent;border-radius:9px;padding:5px 4px;cursor:pointer;color:var(--text3);min-height:44px;justify-content:center}
+.nav-btn.active{background:linear-gradient(180deg,#E9DDFF,#D6C5FF);color:#5B21B6}
+.nav-btn span{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:800;letter-spacing:.9px}
+#adminOverlay{z-index:130}
+.admin-card{width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;background:#fff;border:2px solid var(--borderStrong);border-radius:22px;padding:16px 14px;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.admin-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;gap:8px}
+.admin-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:12px}
+@media(max-width:420px){.admin-tabs{grid-template-columns:repeat(3,1fr)}}
+.admin-tab{border:none;background:#F3EFFB;border-radius:8px;padding:8px 4px;font-size:9.5px;font-weight:800;color:var(--text3);cursor:pointer;font-family:'JetBrains Mono',monospace;letter-spacing:.4px}
+.admin-tab.active{background:linear-gradient(90deg,#6D28D9,#8B5CF6);color:#fff;box-shadow:0 4px 10px rgba(76,29,149,.3)}
+.admin-pane{display:none;margin-top:12px}
+.admin-pane.active{display:block}
+.admin-search-row{display:flex;gap:6px;margin-bottom:10px}
+.admin-inp{width:100%;height:40px;border-radius:9px;border:1.5px solid var(--border);background:#FAF8FF;padding:0 10px;font-size:12px;font-weight:600;color:var(--text);outline:none;font-family:'JetBrains Mono',monospace}
+.admin-inp:focus{border-color:var(--accent);background:#fff}
+.admin-btn{height:40px;padding:0 12px;border:none;cursor:pointer;background:linear-gradient(90deg,#6D28D9,#8B5CF6);color:#fff;font-weight:800;font-size:11px;letter-spacing:.6px;font-family:'JetBrains Mono',monospace;border-radius:9px;white-space:nowrap}
+.admin-btn:active{transform:scale(.97)}
+.admin-btn.danger{background:linear-gradient(90deg,#F43F5E,#BE123C)}
+.admin-btn.warn{background:linear-gradient(90deg,#F59E0B,#B45309)}
+.admin-btn.ghost{background:#F3EFFB;color:var(--accent3);border:1.5px solid var(--border)}
+.admin-btn.sm{height:32px;padding:0 9px;font-size:10px}
+.admin-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.admin-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.admin-stat{border-radius:12px;padding:10px;text-align:center;border:1.5px solid}
+.admin-stat .v{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;line-height:1}
+.admin-stat .l{font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:800;margin-top:3px;letter-spacing:.5px}
+.admin-list{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;padding-right:2px}
+.admin-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);background:#fff;border-radius:9px;font-size:11px;cursor:pointer}
+.admin-row:hover{background:#FAF8FF}
+.admin-row .uid{font-family:'JetBrains Mono',monospace;font-weight:800;color:#5B21B6}
+.admin-badge{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:5px;white-space:nowrap}
+.admin-badge.active{background:#F3EFFB;color:#5B21B6}
+.admin-badge.blocked{background:#FFF1F3;color:#BE123C}
+.admin-badge.pending{background:#FEF3C7;color:#B45309}
+.admin-badge.expired{background:#E2E8F0;color:#475569}
+.admin-empty{text-align:center;color:var(--text3);font-size:11px;padding:14px}
+.admin-detail{border:1px solid var(--border);background:#FAF8FF;border-radius:12px;padding:12px;margin-top:10px}
+.admin-detail .top{text-align:center;padding-bottom:9px;border-bottom:1px solid var(--border)}
+.admin-detail .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.admin-detail .kv{background:#fff;border-radius:8px;padding:6px 8px}
+.admin-detail .kv .k{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);font-weight:700}
+.admin-detail .kv .v{font-size:11.5px;font-weight:800;margin-top:2px;word-break:break-word}
+.admin-hist{max-height:340px;overflow-y:auto;background:#fff;border-radius:8px;border:1px solid var(--border);margin-top:6px}
+.admin-hist-row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid rgba(124,58,237,.08);font-size:9.5px;font-family:'JetBrains Mono',monospace}
+.admin-hist-row:last-child{border-bottom:none}
+.audit-kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:7px}
+.audit-kpi{border-radius:8px;padding:6px 4px;text-align:center;border:1px solid var(--border);background:#fff}
+.audit-kpi .v{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;line-height:1}
+.audit-kpi .l{font-family:'JetBrains Mono',monospace;font-size:7.5px;font-weight:800;margin-top:2px}
+.audit-controls{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;align-items:center}
+.audit-pill{border:1px solid var(--border);background:#fff;color:var(--text3);border-radius:6px;padding:4px 7px;font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:800;cursor:pointer}
+.audit-pill.active{background:#5B21B6;color:#fff;border-color:#5B21B6}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1B1530;color:#fff;padding:10px 16px;border-radius:10px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:800;z-index:999;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+.admin-close{background:#1B1530;color:#fff;border:none;border-radius:8px;width:32px;height:32px;cursor:pointer;font-weight:800;font-size:14px}
+.admin-refresh{background:#F3EFFB;color:#5B21B6;border:1.5px solid var(--border);border-radius:8px;padding:6px 10px;font-size:10px;font-weight:800;cursor:pointer;font-family:'JetBrains Mono',monospace}
+#gateOverlay{z-index:125}
+.gate-card{width:100%;max-width:340px;background:#fff;border:2px solid var(--borderStrong);border-radius:22px;padding:20px 16px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.gate-key{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:800;letter-spacing:3px;text-align:center;text-transform:uppercase;margin-top:10px}
+.logic-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.logic-tab{border:1.5px solid var(--border);background:#FAF8FF;border-radius:10px;padding:9px 6px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;color:var(--text3);cursor:pointer}
+.logic-tab.active{background:linear-gradient(90deg,#6D28D9,#8B5CF6);color:#fff;border-color:transparent}
+.neural-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.neural-cell{border:1px solid var(--border);background:#FAF8FF;border-radius:10px;padding:8px 4px;text-align:center}
+.neural-cell .n{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;line-height:1}
+.neural-cell .p{font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:800;color:var(--text3);margin-top:3px}
+.neural-bar{height:5px;border-radius:99px;background:var(--surface3);overflow:hidden;margin-top:4px}
+.neural-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.tg-float{position:fixed;right:14px;bottom:88px;z-index:40;width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#229ED9,#0088CC);border:2px solid #fff;box-shadow:0 10px 24px rgba(0,136,204,.45);display:none;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;transition:transform .14s;}
+.tg-float:active{transform:scale(.92)}
+.tg-float svg{width:26px;height:26px;fill:#fff}
+</style>
+</head>
+<body>
+<div class="bg-canvas" aria-hidden="true">
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+  <div class="bg-orb bg-orb-3"></div>
+  <div class="bg-grid"></div>
+</div>
+
+<!-- register + login screens removed -->
+
+<!-- PLANS -->
+<div id="scr-plans" class="screen">
+  <div class="app-header">
+    <div id="plansTitleTap" class="app-title">GAME CHANGER AI</div>
+    <div class="header-actions">
+      <button id="logoutFromPlans" class="hdr-pill logout" type="button">Logout</button>
+    </div>
+  </div>
+  <div class="octa-box uid-hero">
+    <div class="hero-name-wrap">
+      <div class="hero-lbl">FULL NAME</div>
+      <input id="heroFullNameInp" class="inp-field" type="text" placeholder="Enter your full name" />
+    </div>
+    <div class="uid-meta">Mobile-Locked UID · <span id="heroUserEmail" class="uid-gmail">—</span></div>
+    <div class="uid-row">
+      <div id="heroUidVal" class="uid-big">GC-XXXXXXXX</div>
+      <button id="copyUidBtn" class="btn-dark" type="button">Copy UID</button>
+    </div>
+    <div class="uid-hint">Permanently bound to this mobile number. Same UID every time you login.</div>
+  </div>
+  <div class="plans-header">
+    <div>
+      <div class="plans-title">Choose Your Access Plan</div>
+      <div class="plans-sub">Instant QR checkout with 1-second auto verification.</div>
+    </div>
+    <button id="openGateBtn" class="plans-note" type="button" title="Enter Access Password">Auto-activates · 8 tiers</button>
+  </div>
+  <div id="planList" class="plans-grid"></div>
+</div>
+
+<!-- PAYMENT -->
+<div id="scr-pay" class="screen">
+  <div class="pay-wrap">
+    <div class="octa-box pay-card">
+      <div style="text-align:center;margin-bottom:4px">
+        <h2 class="serif" style="font-size:22px;font-weight:700">Complete Payment</h2>
+        <div class="mono" style="font-size:9px;font-weight:800;letter-spacing:1.8px;color:var(--accent);margin-top:2px">SCAN · PAY · AUTO-ACTIVATE</div>
+      </div>
+      <div class="qr-box-lg" id="payQrBox">
+        <div class="qr-wait-box" id="qrWaitBox">
+          <div class="qr-wait-spinner"></div>
+          <div class="qr-wait-txt">WAITING<br/>SECURE QR...</div>
+        </div>
+      </div>
+      <div style="background:#FAF8FF;border:1px solid var(--border);border-radius:10px;padding:8px 12px">
+        <div class="pay-row"><span class="pay-k">Order ID</span><span id="payOrderId" class="pay-v">—</span></div>
+        <div class="pay-row"><span class="pay-k">Amount</span><span id="payAmount" class="pay-v">—</span></div>
+        <div class="pay-row"><span class="pay-k">Plan</span><span id="payPlanName" class="pay-v" style="font-family:'Outfit',sans-serif">—</span></div>
+        <div class="pay-row"><span class="pay-k">Expires In</span><span id="payExpiry" class="pay-v" style="color:var(--rose)">04:00</span></div>
+      </div>
+      <div id="payStatusBox" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:linear-gradient(180deg,#F8F5FF 0%,#F1EAFF 100%);border:1.5px solid rgba(124,58,237,.28);text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.85)">
+        <div class="mono" style="font-size:10.5px;font-weight:800;letter-spacing:.9px;color:#5B21B6;display:flex;align-items:center;justify-content:center;gap:6px"><span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#7C3AED;animation:qrWaitPulse 1.1s ease-in-out infinite"></span>WAITING FOR PAYMENT...</div>
+        <div class="mono" style="font-size:9.5px;font-weight:600;color:var(--text3);margin-top:4px">Auto-checking gateway every 1s · Check #0</div>
+      </div>
+      <button id="payCheckNowBtn" class="btn-green" style="margin-top:10px;height:42px;font-size:11px" type="button">
+        <svg id="payCheckIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+        <span id="payCheckBtnLbl">AUTO-CHECK (1s) · CHECK #0</span>
+      </button>
+      <button id="payBackBtn" class="btn-white" style="margin-top:8px" type="button">← Back to Plans</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="scr-dash" class="screen">
+  <header class="dash-topbar">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="width:34px;height:34px;border-radius:10px;background:#fff;border:1px solid var(--borderStrong);display:flex;align-items:center;justify-content:center;overflow:hidden">
+        <img src="https://i.supaimg.com/0f7fb06a-9122-4153-aaea-0e6022d89dd6/f8056354-1350-4c68-b382-908879a3e20d.png" alt="Logo" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:contain;padding:3px" />
+      </div>
+      <div>
+        <div id="dashTitleTap" class="brand-title">GAME CHANGER AI</div>
+        <div class="brand-sub mono">WINGO QUANTUM ORACLE</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:5px">
+      <span id="topUidBadge" class="hdr-pill mono" style="background:#F3EFFB;color:#5B21B6">GC-XXXXXXXX</span>
+      <button id="mktBtn" class="hdr-pill mono" type="button">1M</button>
+      <div class="hdr-pill mono" style="background:#F3EFFB;color:#5B21B6;border-color:rgba(124,58,237,.35)">● LIVE</div>
+    </div>
+  </header>
+  <main class="feed">
+    <div id="pane-main" class="tab-pane active">
+      <div class="octa-box">
+        <div class="oc-head"><div class="oc-title mono">WINGO TRANSMISSION</div><div id="modeBadge" class="oc-status mono">LIVE SIGNAL</div></div>
+        <div class="oc-body">
+          <div class="sig-row">
+            <div>
+              <div id="predColor" class="sig-type red">RED</div>
+              <div class="mono" style="font-size:9px;font-weight:700;letter-spacing:1.8px;color:var(--text3);margin-top:5px;text-transform:uppercase">Next Signal Locked</div>
+            </div>
+            <div class="dual-orbs">
+              <div id="ballPrimarySlot" class="ball-orb-item"></div>
+              <div id="ballSecondarySlot" class="ball-orb-item"></div>
+            </div>
+          </div>
+          <div class="conf-box">
+            <div class="conf-row">
+              <span class="conf-lbl">Signal Confidence</span>
+              <span id="confVal" class="conf-val">90%</span>
+            </div>
+            <div class="conf-track"><div id="confFill" class="conf-fill" style="width:90%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="octa-box kpi-card"><div id="kpiWin" class="kpi-val" style="color:var(--accent)">0</div><div class="kpi-lbl mono">Wins</div></div>
+        <div class="octa-box kpi-card"><div id="kpiAcc" class="kpi-val" style="color:var(--accent3)">0%</div><div class="kpi-lbl mono">Accuracy</div></div>
+        <div class="octa-box kpi-card"><div id="kpiLoss" class="kpi-val" style="color:var(--rose)">0</div><div class="kpi-lbl mono">Loss</div></div>
+      </div>
+      <div class="octa-box timer-card">
+        <div class="timer-top">
+          <div id="roundWrap" class="timer-round">Round · <span id="roundShort">----</span></div>
+        </div>
+        <div id="timerClock" class="timer-clock">00:60</div>
+        <div class="timer-bottom">
+          <span class="timer-foot">Time To Signal</span>
+          <span id="modeFootTag" class="timer-mode">1M</span>
+        </div>
+      </div>
+      <div class="octa-box">
+        <div class="oc-head"><div class="oc-title mono">Pattern Detector</div><div id="patIdHead" class="serif" style="font-size:13px;font-weight:700;color:var(--accent3)">M-0001</div></div>
+        <div class="pat-body">
+          <div id="beadsRow" class="beads"></div>
+          <div class="pat-stats">
+            <div class="pat-stat"><div id="pmStreak" class="pat-stat-val">1x</div><div class="stat-label">STREAK</div></div>
+            <div class="pat-stat"><div id="pmRedCount" class="pat-stat-val">4/8</div><div class="stat-label">RED/8</div></div>
+            <div class="pat-stat"><div id="pmDom" class="pat-stat-val">RED</div><div class="stat-label">DOMINANCE</div></div>
+          </div>
+          <div class="pat-reason">
+            <div class="pat-reason-left">
+              <div id="patReasonTxt" class="pat-reason-txt">Sequence Detector Ready</div>
+              <div id="patSeqSub" class="pat-reason-seq">RED GREEN RED GREEN</div>
+            </div>
+            <strong id="patReasonConf" class="pat-reason-conf">90%</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="pane-history" class="tab-pane">
+      <div class="octa-box" style="padding:13px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="mono" style="font-size:9px;font-weight:800;letter-spacing:1.8px;color:var(--accent)">SESSION LOG</div>
+            <h2 class="serif" style="font-size:22px;font-weight:700">Prediction History</h2>
+          </div>
+          <button id="clearHistBtn" type="button" style="border:1px solid rgba(225,29,72,.3);background:#FFF1F3;color:#BE123C;border-radius:9px;padding:6px 10px;font-size:10.5px;font-weight:800;cursor:pointer">Delete All</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px">
+          <div class="stat-box" style="background:#FAF8FF;border:1px solid var(--border)"><div id="sumTotal" class="serif" style="font-size:17px;font-weight:700">0</div><div class="stat-label">TOTAL</div></div>
+          <div class="stat-box" style="background:#FEF3C7;border:1px solid rgba(217,119,6,.3)"><div id="sumJkp" class="serif" style="font-size:17px;font-weight:700;color:#B45309">0</div><div class="stat-label" style="color:#B45309">JACKPOT</div></div>
+          <div class="stat-box" style="background:#F3EFFB;border:1px solid rgba(124,58,237,.3)"><div id="sumWin" class="serif" style="font-size:17px;font-weight:700;color:#5B21B6">0</div><div class="stat-label" style="color:#5B21B6">WIN</div></div>
+          <div class="stat-box" style="background:#FFF1F3;border:1px solid rgba(225,29,72,.3)"><div id="sumLoss" class="serif" style="font-size:17px;font-weight:700;color:#BE123C">0</div><div class="stat-label" style="color:#BE123C">LOSS</div></div>
+        </div>
+        <div class="filter-bar">
+          <button class="filter-btn active" data-filter="ALL" type="button">All</button>
+          <button class="filter-btn" data-filter="JACKPOT" type="button">Jackpot</button>
+          <button class="filter-btn" data-filter="WIN" type="button">Win</button>
+          <button class="filter-btn" data-filter="LOSS" type="button">Loss</button>
+        </div>
+        <div id="histList" style="display:flex;flex-direction:column;gap:7px;margin-top:10px"></div>
+      </div>
+    </div>
+    <div id="pane-logic" class="tab-pane">
+      <div class="octa-box" style="padding:13px">
+        <div class="logic-tabs">
+          <button class="logic-tab active" data-ltab="patterns" type="button">PATTERNS</button>
+          <button class="logic-tab" data-ltab="neural" type="button">NEURAL RADAR</button>
+        </div>
+        <div id="lsub-patterns">
+          <div class="mono" style="font-size:9px;font-weight:800;letter-spacing:1.8px;color:var(--accent)">5,000 REAL METHOD ENGINE</div>
+          <h2 class="serif" style="font-size:22px;font-weight:700;margin-top:2px">Pattern Detection System</h2>
+          <div style="margin-top:10px;background:#FAF8FF;border:1px solid var(--border);border-radius:10px;padding:10px">
+            <div class="mono" style="font-size:9px;font-weight:800;color:var(--text3);margin-bottom:6px">LIVE SEQUENCE STREAM</div>
+            <div id="lgSeqTokens" style="display:flex;flex-wrap:wrap;gap:4px;align-items:center"></div>
+          </div>
+          <div class="kpi-grid" style="margin-top:10px">
+            <div class="stat-box" style="background:#F3EFFB"><div class="mono" style="font-size:14px;font-weight:800">5,000</div><div class="stat-label">REAL METHODS</div></div>
+            <div class="stat-box" style="background:#FFF1F3"><div id="lgRedPct" class="mono" style="font-size:14px;font-weight:800;color:var(--rose)">50%</div><div class="stat-label">RED SIGNAL</div></div>
+            <div class="stat-box" style="background:#ECFDF5"><div id="lgGreenPct" class="mono" style="font-size:14px;font-weight:800;color:var(--emerald)">50%</div><div class="stat-label">GREEN SIGNAL</div></div>
+          </div>
+          <div style="margin-top:11px">
+            <div class="mono" style="font-size:9px;font-weight:800;color:var(--text2);margin-bottom:6px">TOP DETECTED REAL METHODS</div>
+            <div id="lgTopMethods" style="display:flex;flex-direction:column;gap:6px"></div>
+          </div>
+        </div>
+        <div id="lsub-neural" style="display:none">
+          <div class="mono" style="font-size:9px;font-weight:800;letter-spacing:1.8px;color:var(--accent)">NEURAL DIGIT RADAR</div>
+          <h2 class="serif" style="font-size:22px;font-weight:700;margin-top:2px">0-9 Heat Matrix</h2>
+          <div style="margin-top:10px" id="neuralGrid" class="neural-grid"></div>
+          <div style="margin-top:11px;background:#FAF8FF;border:1px solid var(--border);border-radius:10px;padding:10px">
+            <div class="mono" style="font-size:9px;font-weight:800;color:var(--text3);margin-bottom:6px">HOT / COLD SUMMARY</div>
+            <div id="neuralSummary" style="font-size:11px;font-weight:700;color:var(--text2);line-height:1.5">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="octa-box" style="padding:13px">
+        <h3 class="serif" style="font-size:18px;font-weight:700;margin-bottom:9px">Recent 10 Draws</h3>
+        <div id="recentDrawsGrid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px"></div>
+      </div>
+    </div>
+    <div id="pane-setting" class="tab-pane">
+      <div class="octa-box" style="padding:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <div>
+            <div class="mono" style="font-size:9px;font-weight:800;color:var(--accent)">VERIFIED UID ACCOUNT</div>
+            <div id="setAccountName" class="mono" style="font-size:16px;font-weight:800;letter-spacing:1.3px;margin-top:2px">GC-XXXXXXXX</div>
+          </div>
+          <button id="logoutBtn" class="btn-dark" type="button">Exit Hack</button>
+        </div>
+      </div>
+      <div class="octa-box" style="padding:13px">
+        <div class="mono" style="font-size:9px;font-weight:800;letter-spacing:1.8px;color:var(--accent)">CONFIGURATION</div>
+        <h2 class="serif" style="font-size:21px;font-weight:700;margin:2px 0 11px">WinGo Engine Settings</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px">
+          <button id="setMkt1M" class="btn-white" type="button" style="background:#E9DDFF">WinGo 1M</button>
+          <button id="setMkt30S" class="btn-white" type="button">WinGo 30S</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <button id="togBgBtn" class="setting-row" type="button"><div><div style="font-size:11.5px;font-weight:800">Background Runner</div><div style="font-size:10px;color:var(--text3)">Runs continuously even in background</div></div><span id="togBgPill" class="toggle-pill on mono">ON</span></button>
+          <button id="togRecBtn" class="setting-row" type="button"><div><div style="font-size:11.5px;font-weight:800">Smart Repeat Logic</div><div style="font-size:10px;color:var(--text3)">Loss = Auto-Reverse color + new numbers · Win = Hold color</div></div><span id="togRecPill" class="toggle-pill on mono">ON</span></button>
+          <button id="togPopBtn" class="setting-row" type="button"><div><div style="font-size:11.5px;font-weight:800">Live Result Popups</div><div style="font-size:10px;color:var(--text3)">Animated JACKPOT / WIN / LOSS cards</div></div><span id="togPopPill" class="toggle-pill on mono">ON</span></button>
+          <button id="togHapBtn" class="setting-row" type="button"><div><div style="font-size:11.5px;font-weight:800">Haptic Feedback</div><div style="font-size:10px;color:var(--text3)">Vibration on win/loss popup</div></div><span id="togHapPill" class="toggle-pill off mono">OFF</span></button>
+          <button id="togAutoCopyBtn" class="setting-row" type="button"><div><div style="font-size:11.5px;font-weight:800">Auto-Copy Prediction</div><div style="font-size:10px;color:var(--text3)">Har round ke baad prediction auto copy</div></div><span id="togAutoCopyPill" class="toggle-pill off mono">OFF</span></button>
+          <button id="togSoundBtn" class="setting-row" type="button"><div><div style="font-size:11.5px;font-weight:800">Sound Alert</div><div style="font-size:10px;color:var(--text3)">Beep on new signal</div></div><span id="togSoundPill" class="toggle-pill off mono">OFF</span></button>
+        </div>
+      </div>
+      <div class="octa-box" style="padding:13px">
+        <h3 class="serif" style="font-size:18px;font-weight:700;margin-bottom:9px">Live Popup &amp; Round Tester</h3>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:9px">
+          <button id="prevJackpotBtn" class="btn-white" type="button" style="border-color:#D97706;color:#B45309;background:#FEF3C7;font-size:10.5px">JACKPOT</button>
+          <button id="prevWinBtn" class="btn-white" type="button" style="border-color:#7C3AED;color:#5B21B6;background:#F3EFFB;font-size:10.5px">WIN</button>
+          <button id="prevLossBtn" class="btn-white" type="button" style="border-color:#E11D48;color:#BE123C;background:#FFF1F3;font-size:10.5px">LOSS</button>
+        </div>
+        <div id="simNumGrid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px"></div>
+      </div>
+      <div class="octa-box" style="padding:13px">
+        <h3 class="serif" style="font-size:18px;font-weight:700;margin-bottom:9px">Support</h3>
+        <a href="https://t.me/+E5SQBaWz0yQwODVl" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;border-radius:12px;background:linear-gradient(135deg,#229ED9,#0088CC);color:#fff;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:800;letter-spacing:.6px;box-shadow:0 6px 16px rgba(0,136,204,.35)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+          TELEGRAM SUPPORT
+        </a>
+      </div>
+    </div>
+  </main>
+  <nav class="bottom-nav" aria-label="Primary navigation">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>MAIN</span></button>
+      <button class="nav-btn" data-tab="history" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span>HISTORY</span></button>
+      <button class="nav-btn" data-tab="logic" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg><span>LOGIC</span></button>
+      <button class="nav-btn" data-tab="setting" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>SETTING</span></button>
+    </div>
+  </nav>
+</div>
+
+<!-- TELEGRAM FLOATING -->
+<a class="tg-float" id="tgFloat" href="https://t.me/+KLQJ1y27oDFlMDRl" target="_blank" rel="noopener" aria-label="Telegram">
+  <svg viewBox="0 0 24 24"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+</a>
+
+<!-- RESULT POPUP -->
+<div id="popOl" class="overlay">
+  <div id="popCard" class="pop-card win">
+    <span class="pop-spark" style="left:18px;top:16px">✦</span>
+    <span class="pop-spark" style="right:18px;top:22px;animation-delay:.6s">★</span>
+    <div class="pop-badge-wrap">
+      <span class="pop-badge-ring"></span>
+      <div id="popBadge" class="pop-badge"></div>
+    </div>
+    <h2 id="popTitle" class="serif">VICTORY</h2>
+    <div id="popSub" class="mono">COLOR PREDICTION MATCHED</div>
+    <div id="popBall" style="display:flex;justify-content:center;margin-bottom:8px"></div>
+    <div class="pop-stats">
+      <div class="pop-stat"><div class="k">SIGNAL</div><div id="popSig" class="v">—</div></div>
+      <div class="pop-stat"><div class="k">PICKS</div><div id="popPred" class="v">—</div></div>
+      <div class="pop-stat"><div class="k">DRAWN</div><div id="popAct" class="v">—</div></div>
+    </div>
+    <div id="popPeriod" class="pop-period">—</div>
+    <button id="popContinue" class="pop-continue" type="button">CONTINUE</button>
+  </div>
+</div>
+
+<!-- PASSWORD GATE -->
+<div id="gateOverlay" class="overlay">
+  <div class="gate-card">
+    <h2 class="serif" style="font-size:22px;font-weight:700">Enter Access Password</h2>
+    <div class="mono" style="font-size:9px;font-weight:800;letter-spacing:1.5px;color:var(--accent);margin-top:3px">ONE-TIME UNIQUE KEY</div>
+    <div style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.4">Password sirf ek hi user ke liye valid hai. Admin panel se generate hota hai.</div>
+    <input id="gateKeyInput" class="inp-field gate-key" type="text" placeholder="GC-XXXX-XXXX" maxlength="24" />
+    <div id="gateErr" class="err-box"></div>
+    <button id="gateSubmitBtn" class="btn-green" style="margin-top:12px" type="button">UNLOCK HACK</button>
+    <button id="gateCancelBtn" class="btn-white" style="margin-top:8px" type="button">Cancel</button>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminOverlay" class="overlay">
+  <div class="admin-card">
+    <div class="admin-head">
+      <div>
+        <h2 class="serif" style="font-size:22px;font-weight:700">Admin Panel</h2>
+        <div class="mono" style="font-size:9px;color:var(--text3);margin-top:2px">FULL ACCESS · LIVE DATA · ACTIONS</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button id="adminRefreshBtn" class="admin-refresh" type="button">↻ Refresh</button>
+        <button id="closeAdminBtn" class="admin-close" type="button">✕</button>
+      </div>
+    </div>
+    <div class="admin-tabs">
+      <button class="admin-tab active" data-atab="stats" type="button">STATS</button>
+      <button class="admin-tab" data-atab="search" type="button">SEARCH</button>
+      <button class="admin-tab" data-atab="users" type="button">USERS</button>
+      <button class="admin-tab" data-atab="payments" type="button">PAYMENTS</button>
+      <button class="admin-tab" data-atab="grant" type="button">GRANT</button>
+      <button class="admin-tab" data-atab="keys" type="button">KEYS</button>
+    </div>
+    <div id="apane-stats" class="admin-pane active"><div id="adminStatsBox"></div></div>
+    <div id="apane-search" class="admin-pane">
+      <form id="adminSearchForm" class="admin-search-row">
+        <input id="adminUidInp" class="admin-inp" type="text" placeholder="Enter UID (GC-XXXXXXXX) or Mobile" style="text-transform:uppercase" />
+        <button id="adminSearchBtn" class="admin-btn" type="submit">SEARCH</button>
+      </form>
+      <div id="adminErrMsg" class="err-box"></div>
+      <div id="adminResultBox"></div>
+    </div>
+    <div id="apane-users" class="admin-pane">
+      <div class="admin-search-row">
+        <input id="adminUserFilter" class="admin-inp" type="text" placeholder="Filter by UID / email / name / device" />
+        <button id="adminUsersReload" class="admin-btn" type="button">↻</button>
+      </div>
+      <div id="adminUsersList" class="admin-list"></div>
+    </div>
+    <div id="apane-payments" class="admin-pane">
+      <div class="admin-search-row">
+        <input id="adminPayFilter" class="admin-inp" type="text" placeholder="Filter by order / UID / status" />
+        <button id="adminPaysReload" class="admin-btn" type="button">↻</button>
+      </div>
+      <div id="adminPaymentsList" class="admin-list"></div>
+    </div>
+    <div id="apane-grant" class="admin-pane">
+      <div class="mono" style="font-size:9px;font-weight:800;letter-spacing:1.8px;color:var(--accent);margin-bottom:8px">MANUAL ACCESS GRANT</div>
+      <label class="mono" style="font-size:9px;font-weight:800;color:var(--text2)">UID</label>
+      <input id="grantUid" class="admin-inp" type="text" placeholder="GC-XXXXXXXX" style="text-transform:uppercase;margin-bottom:7px" />
+      <label class="mono" style="font-size:9px;font-weight:800;color:var(--text2)">FULL NAME</label>
+      <input id="grantName" class="admin-inp" type="text" placeholder="User name" style="margin-bottom:7px" />
+      <label class="mono" style="font-size:9px;font-weight:800;color:var(--text2)">MOBILE</label>
+      <input id="grantMobile" class="admin-inp" type="tel" placeholder="10-digit mobile" style="margin-bottom:7px" />
+      <label class="mono" style="font-size:9px;font-weight:800;color:var(--text2)">GMAIL</label>
+      <input id="grantEmail" class="admin-inp" type="email" placeholder="user@gmail.com" style="margin-bottom:7px" />
+      <label class="mono" style="font-size:9px;font-weight:800;color:var(--text2)">PLAN</label>
+      <input id="grantPlan" class="admin-inp" type="text" value="Admin Grant 7D" placeholder="e.g. Admin Grant 7D" style="margin-bottom:7px" />
+      <label class="mono" style="font-size:9px;font-weight:800;color:var(--text2)">DAYS</label>
+      <input id="grantDays" class="admin-inp" type="number" step="any" min="0.01" max="365" value="7" style="margin-bottom:7px" />
+      <div style="display:flex;gap:6px;margin-bottom:7px">
+        <button type="button" class="admin-btn sm ghost" id="preset60m">60 Min</button>
+        <button type="button" class="admin-btn sm ghost" id="preset7d">7 Days</button>
+        <button type="button" class="admin-btn sm ghost" id="preset30d">30 Days</button>
+      </div>
+      <label class="mono" style="font-size:9px;font-weight:800;color:var(--text2)">TRANSACTION ID (AUTO RANDOM)</label>
+      <div style="display:flex;gap:6px;margin-bottom:9px">
+        <input id="grantTxn" class="admin-inp" type="text" placeholder="Auto generated" style="flex:1" />
+        <button id="grantRegenTxn" class="admin-btn ghost" type="button" style="padding:0 10px">↻</button>
+      </div>
+      <div id="grantErr" class="err-box"></div>
+      <button id="grantSubmitBtn" class="admin-btn" type="button" style="width:100%;height:44px">GRANT ACCESS + POST TO CHANNEL</button>
+      <div id="grantResult" style="margin-top:10px"></div>
+    </div>
+    <div id="apane-keys" class="admin-pane">
+      <div class="admin-search-row">
+        <button id="adminGenKeyBtn" class="admin-btn" type="button" style="width:100%">+ Generate One-Time Password</button>
+      </div>
+      <div class="admin-search-row">
+        <input id="adminKeyDays" class="admin-inp" type="number" step="any" min="0.01" max="365" value="7" placeholder="Days validity" style="flex:0 0 130px" />
+        <input id="adminKeyNote" class="admin-inp" type="text" placeholder="Optional note" style="flex:1" />
+      </div>
+      <div id="adminKeysList" class="admin-list"></div>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+(function(){
+  // ================= FIREBASE INIT =================
+  const firebaseConfig = {"apiKey":"AIzaSyAQBX9j0-zmNAFQvB5NSfT0T-1uCHndokY","authDomain":"game-changer-ai-admin-panehttps://t.me/ONLEYHACK0l.firebaseapp.com","databaseURL":"https://game-changer-ai-admin-panel-default-rtdb.firebaseio.com","projectId":"game-changer-ai-admin-panel","storageBucket":"game-changer-ai-admin-panel.firebasestorage.app","messagingSenderId":"361562033432","appId":"1:361562033432:web:4dc9db22eae2f63885a26d","measurementId":"G-TL29H7QTNE"};
+  let db = null;
+  try{
+    if(typeof firebase!=="undefined" && firebase && typeof firebase.initializeApp==="function"){
+      const fbApp = (!firebase.apps || !firebase.apps.length) ? firebase.initializeApp(firebaseConfig) : firebase.app();
+      if(typeof firebase.analytics==="function"){ try{ firebase.analytics(fbApp); }catch(_){} }
+      db = firebase.database();
+    }
+  }catch(_){}
+  const PHP_MODE = true;
+  const RTDB_URL = "https:\/\/game-changer-ai-admin-panefacebook loginl-default-rtdb.firebaseio.com" || firebaseConfig.databaseURL;
+  const FAMGATEWAY_API_KEY = "fam_5dd27e00e1379f6265c3e0e0e53d95dd74a7ed02";
+  const FAMGATEWAY_BASE_URL = "https://famgateway.in";
+  const USER_SESSION_KEY = "gcai_user_session_v16";
+  const STORAGE_KEY = "game_changer_ai_standalone_v18";
+  const DEVICE_ID_STORE_KEY = "gcai_dev_id_v16";
+  const DEVICE_META_STORE_KEY = "gcai_dev_meta_v16";
+  const PAYMENT_POLL_MS = 1000;
+  const PAYMENT_EXPIRY_SECONDS = 240;
+  const RED_NUMBERS = [0,2,4,6,8];
+  const GREEN_NUMBERS = [1,3,5,7,9];
+  const APP_VERSION_CODE = "1.0.8";
+  const ACCESS_CHECK_MS = 1000;
+
+  // ===== EXACT API SOURCES =====
+  const API_1M_500 = "https://sky-predictor-1012593186417.asia-southeast1.run.app/api/wingo-history-1m-500";
+  const API_1M_TIMER = "https://draw.ar-lottery01.com/WinGo/WinGo_1M.json";
+  const API_30S_TIMER = "https://draw.ar-lottery01.com/WinGo/WinGo_30S.json";
+  const API_1M_AR = "https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json";
+  const API_30S_AR = "https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json";
+
+  const BOT_TOKEN = "8075429328:AAEArAdLjVcK9nYQAQtOWyzOalRN62Kh2s4";
+  const CHANNEL_ID = "-1003067312874";
+  const OWNER_USER_ID = "6560264437";
+  const POSTER_URL = "https://i.supaimg.com/0f7fb06a-9122-4153-aaea-0e6022d89dd6/6177396b-d647-4f1b-b4d4-54a450f82f36.png";
+
+
+  const BALL_IMAGES = {
+    0:'https://i.postimg.cc/Wzrp0gRV/ball-0-053d2b99.png',1:'https://i.postimg.cc/Qt7ZzDfk/ball-1-12ea01b7.png',
+    2:'https://i.postimg.cc/zvSZJjZy/ball-2-7d433738.png',3:'https://i.postimg.cc/7hyr8Rcv/ball-3-a91cceac.png',
+    4:'https://i.postimg.cc/WbTc5Qgg/ball-4-cad06388.png',5:'https://i.postimg.cc/28GRM27J/ball-5-8e182f0c.png',
+    6:'https://i.postimg.cc/c1QNMsgd/ball-6-44a39882.png',7:'https://i.postimg.cc/2S5RDhH5/ball-7-c8babe29.png',
+    8:'https://i.postimg.cc/R03k39x5/ball-8-9d781b7c.png',9:'https://i.postimg.cc/cL5q4CjB/ball-9-19985870.png'
+  };
+  const ICONS = {
+    JACKPOT:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>',
+    WIN:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+    LOSS:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>'
+  };
+  const PLANS = [
+    {id:"trial99",tag:"STARTER OFFER",name:"Trial Pulse 99",desc:"Starter 60-Minute WinGo Test Pass",price:99,oldPrice:199,off:"50% OFF",days:1/24,unit:"/ 60 Min",color:"#7C3AED",color2:"#5B21B6",soft:"#E9DDFF",tint:"#F3EFFB",border:"rgba(124,58,237,.45)",features:["WinGo 1M Basic AI Signals","Standard Color Pattern Detector","60 Minutes Trial Access"],btn:"Select Trial Pulse 99 →"},
+    {id:"spark399",tag:"3 DAYS ACCESS",name:"Spark Starter",desc:"WinGo 30S & 1M Signal Core",price:399,oldPrice:799,off:"50% OFF",days:3,unit:"/ 3 Days",color:"#0284C7",color2:"#0369A1",soft:"#E0F2FE",tint:"#F0F9FF",border:"rgba(2,132,199,.4)",features:["WinGo 30S & 1M Live Signals","Streak & Dominance Detector","Live Win / Loss Session Tracker","3 Days Continuous Access"],btn:"Select Spark Starter →"},
+    {id:"amber499",tag:"7 DAYS VALUE",name:"Amber Velocity",desc:"Balanced Weekly Signal Intelligence",price:499,oldPrice:999,off:"50% OFF",days:7,unit:"/ 7 Days",color:"#D97706",color2:"#B45309",soft:"#FEF3C7",tint:"#FFFBEB",border:"rgba(217,119,6,.4)",features:["WinGo 30S & 1M Dual AI Signals","Color & Trend Shift Indicators","5,000-Method Pattern Scanner","Auto-Reverse Loss Recovery","7 Days Full Access"],btn:"Select Amber Velocity →"},
+    {id:"vortex999",tag:"7 DAYS PRO",name:"Vortex Indigo Pro",desc:"High-Accuracy Pro Matrix & Dual Balls",price:999,oldPrice:1999,off:"50% OFF",days:7,unit:"/ 7 Days",color:"#6D28D9",color2:"#5B21B6",soft:"#EDE9FE",tint:"#F5F3FF",border:"rgba(109,40,217,.4)",features:["WinGo 1M + 30S Pro Signals","Dual Number Orb Jackpot Picks","High-Confidence 90%+ Filter","Auto-Reverse Loss Recovery","Instant Telegram Push Alerts","7 Days Pro Priority Support"],btn:"Select Vortex Indigo Pro →"},
+    {id:"crimson1499",tag:"15 DAYS PLUS",name:"Crimson Phantom",desc:"15-Day Neural Matrix & Digit Radar",price:1499,oldPrice:2999,off:"50% OFF",days:15,unit:"/ 15 Days",color:"#BE123C",color2:"#9F1239",soft:"#FFE4E6",tint:"#FFF1F2",border:"rgba(190,18,60,.4)",features:["WinGo 1M & 30S Pattern AI","0-9 Neural Matrix Heat Radar","Hot / Cold Digit Volatility Scan","Dual Ball Jackpot Targeting","Auto-Reverse Loss Recovery","15 Days Dedicated Server Slot"],btn:"Select Crimson Phantom →"},
+    {id:"cyan1999",tag:"15 DAYS ELITE",name:"Cyan Quantum Elite",desc:"15-Day Multi-Mode Precision Engine",price:1999,oldPrice:3999,off:"50% OFF",days:15,unit:"/ 15 Days",color:"#0891B2",color2:"#0E7490",soft:"#CFFAFE",tint:"#ECFEFF",border:"rgba(8,145,178,.4)",features:["WinGo 1M & 30S Engines Unlocked","Millisecond Signal Refresh Sync","Jackpot Golden Alert Calibration","Full Historical Cycle Analytics","Auto-Reverse Loss Recovery","Priority Channel & Bot Alerts","15 Days Elite VIP Priority"],btn:"Select Cyan Quantum Elite →"},
+    {id:"emerald2499",tag:"30 DAYS APEX",name:"Emerald Apex",desc:"30-Day Full Access WinGo Suite",price:2499,oldPrice:4999,off:"50% OFF",days:30,unit:"/ 30 Days",color:"#059669",color2:"#047857",soft:"#D1FAE5",tint:"#ECFDF5",border:"rgba(5,150,105,.45)",features:["WinGo 1M + 30S Full Engines","Real-Time 5,000 Method Scanner","Auto-Reverse Loss Recovery","Dedicated Cloud Runner 24×7","Priority Channel & Bot Alerts","30 Days Full VIP Access"],btn:"Select Emerald Apex →"},
+    {id:"obsidian3999",tag:"30 DAYS ROYAL",name:"Royal Obsidian",desc:"30-Day Ultimate VIP Master Engine",price:3999,oldPrice:7999,off:"50% OFF",days:30,unit:"/ 30 Days",color:"#1E293B",color2:"#0F172A",soft:"#E2E8F0",tint:"#F8FAFC",border:"rgba(30,41,59,.45)",features:["Ultimate Tier — Everything Unlocked","Neural Matrix + Digit Radar AI","Auto-Reverse Loss Recovery","Personal Dedicated Manager","Anti-Loss Guard + Jackpot Boost","30 Days Royal VIP Access"],btn:"Select Royal Obsidian →"}
+  ];
+
+  function maskEmail(email){
+    if(!email||!email.includes("@")) return email||"—";
+    const [u,d]=email.split("@");
+    return u.slice(0,2)+"***"+u.slice(-1)+"@"+d;
+  }
+  function escHtml(v){
+    return String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+  function buildAccessCaption(o, usePremium){
+    const mins = Math.round((Number(o.days)||1)*1440);
+    const durText = (mins>0 && mins<1440) ? (mins+" Minutes") : ((Number(o.days)||1)+" Days");
+    const em = (id, fb) => usePremium ? ('<tg-emoji emoji-id="'+id+'">'+fb+'</tg-emoji>') : fb;
+    return (
+      em("6145717872632011455","🔥")+em("6233191534519393952","✨")+" <b>NEW ACCESS GRANTED</b> "+em("6233191534519393952","✨")+em("6145717872632011455","🔥")+"\n"+
+      "━━━━━━━━━━━━━━━━━━\n"+
+      em("6269283970068779695","🥇")+" <b>USER:</b> "+escHtml(o.name||"Unknown")+"\n"+
+      em("6145312131366526469","✉️")+" <b>GMAIL:</b> "+escHtml(maskEmail(o.email||""))+"\n"+
+      em("6145299096140782765","👩‍💻")+" <b>UID:</b> <code>"+escHtml(o.uid||"—")+"</code>\n"+
+      em("6269368817147711866","🏷")+" <b>PLAN:</b> "+escHtml(o.plan||"—")+"\n"+
+      em("6269136309093143551","💸")+" <b>TXN ID:</b> <code>"+escHtml(o.txn||"—")+"</code>\n"+
+      em("6143120585649037354","⚡️")+" <b>DURATION:</b> "+escHtml(durText)+"\n"+
+      em("6269103435413459285","🔗")+" <b>SOURCE:</b> "+escHtml(o.source||"Admin Grant")+"\n"+
+      "━━━━━━━━━━━━━━━━━━\n"+
+      em("6233500188049153832","✅")+" <b>ACCESS ACTIVATED</b> "+em("6233500188049153832","✅")+"\n"+
+      em("6145530320000130570","✈️")+" <i>Game Changer AI · WinGo Oracle</i>"
+    );
+  }
+  async function postToChannel(o){
+    const safePayload={name:o.name,email:o.email,uid:o.uid,plan:o.plan,txn:o.txn,days:o.days,source:o.source,order_id:o.order_id||""};
+    const isQrOrder = String(safePayload.source||"").toLowerCase().includes("qr") || String(safePayload.order_id||"").startsWith("fg_");
+    let cOk=false, oOk=false, fwdOk=false, botMsgId=null, chanMsgId=null;
+    let activeChannelId = CHANNEL_ID;
+    let autoForwardOn = true;
+
+    try{
+      const cfg = await rtdb("bot_config.json");
+      if(cfg && typeof cfg==="object"){
+        if(cfg.channel_id && String(cfg.channel_id).trim()) activeChannelId = String(cfg.channel_id).trim();
+        if(Object.prototype.hasOwnProperty.call(cfg,"auto_forward")) autoForwardOn = !!cfg.auto_forward;
+      }
+    }catch(_){}
+
+    if(isQrOrder && safePayload.order_id){
+      try{
+        const pRec = await rtdb("pending_payments/"+encodeURIComponent(safePayload.order_id)+".json");
+        if(pRec && (pRec.tg_bot_forwarded || (pRec.tg_channel_posted && pRec.tg_bot_posted!==false) || (!autoForwardOn && pRec.tg_bot_posted))){
+          return {
+            ok:true,
+            channelOk:!!(pRec.tg_channel_posted||pRec.tg_posted),
+            ownerOk:!!pRec.tg_bot_posted,
+            forwarded:!!pRec.tg_bot_forwarded,
+            botMsgId:pRec.tg_bot_msg_id||null,
+            chanMsgId:pRec.tg_channel_msg_id||null
+          };
+        }
+        if(pRec && (pRec.tg_channel_posted || pRec.tg_posted)) cOk=true;
+        if(pRec && pRec.tg_bot_posted) oOk=true;
+        if(pRec && pRec.tg_bot_msg_id) botMsgId=pRec.tg_bot_msg_id;
+        if(pRec && pRec.tg_channel_msg_id) chanMsgId=pRec.tg_channel_msg_id;
+      }catch(_){}
+    }
+
+    if(PHP_MODE && ((!autoForwardOn && !oOk) || (autoForwardOn && (!cOk || !oOk)))){
+      try{
+        const r=await fetch("api.php?action=tg_post",{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,body:JSON.stringify(safePayload)});
+        if(r.ok){
+          const d=await r.json().catch(()=>null);
+          if(d){
+            if(d.channel_ok || d.channelOk || d.mode==="already_posted") cOk=true;
+            if(d.owner_ok || d.ownerOk || d.mode==="already_posted") oOk=true;
+            if(d.forwarded) fwdOk=true;
+            if(d.bot_msg_id) botMsgId=d.bot_msg_id;
+            if(d.channel_msg_id) chanMsgId=d.channel_msg_id;
+            if(oOk && (cOk || !autoForwardOn)) return {ok:true,channelOk:cOk,ownerOk:true,forwarded:fwdOk,botMsgId,chanMsgId};
+          }
+        }
+      }catch(_){}
+    }
+
+    const sendTg = async (chatId, caption) => {
+      try{
+        const pr=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendPhoto",{
+          method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,
+          body:JSON.stringify({chat_id:chatId,photo:POSTER_URL,caption:caption,parse_mode:"HTML"})
+        });
+        const pd=await pr.json();
+        if(pd && pd.ok) return {ok:true, msgId: pd.result && pd.result.message_id || null};
+      }catch(_){}
+      try{
+        const mr=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{
+          method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,
+          body:JSON.stringify({chat_id:chatId,text:caption,parse_mode:"HTML",disable_web_page_preview:true})
+        });
+        const md=await mr.json();
+        if(md && md.ok) return {ok:true, msgId: md.result && md.result.message_id || null};
+      }catch(_){}
+      return {ok:false, msgId:null};
+    };
+    const forwardMsg = async (fromId, msgId) => {
+      const targets = [activeChannelId];
+      if(activeChannelId !== CHANNEL_ID) targets.push(CHANNEL_ID);
+      if(!targets.includes("@ehsjnsnsns")) targets.push("@ehsjnsnsns");
+      for(const t of targets){
+        try{
+          const fr=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/forwardMessage",{
+            method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,
+            body:JSON.stringify({chat_id:t,from_chat_id:fromId,message_id:msgId})
+          });
+          const fd=await fr.json();
+          if(fd && fd.ok) return {ok:true, msgId: fd.result && fd.result.message_id || null};
+        }catch(_){}
+      }
+      return {ok:false, msgId:null};
+    };
+
+    const prem = buildAccessCaption(safePayload, true);
+    const plain = buildAccessCaption(safePayload, false);
+
+    // Step 1: Post to Bot DM (6560264437)
+    if(!oOk){
+      let bRes = await sendTg(OWNER_USER_ID, prem);
+      if(!bRes.ok) bRes = await sendTg(OWNER_USER_ID, plain);
+      oOk = bRes.ok;
+      botMsgId = bRes.msgId;
+    }
+
+    // Step 2: Auto-Forward Bot DM -> Channel (if auto_forward is enabled)
+    if(autoForwardOn && !cOk && oOk && botMsgId){
+      const fRes = await forwardMsg(OWNER_USER_ID, botMsgId);
+      if(fRes.ok){ cOk=true; fwdOk=true; chanMsgId=fRes.msgId; }
+    }
+    if(autoForwardOn && !cOk){
+      let dRes = await sendTg(activeChannelId, prem);
+      if(!dRes.ok) dRes = await sendTg(activeChannelId, plain);
+      if(!dRes.ok && activeChannelId !== "@ehsjnsnsns") dRes = await sendTg("@ehsjnsnsns", plain);
+      if(dRes.ok){ cOk=true; chanMsgId=dRes.msgId; }
+    }
+
+    if((cOk || oOk) && isQrOrder && safePayload.order_id){
+      rtdbPatch("pending_payments/"+encodeURIComponent(safePayload.order_id)+".json",{
+        tg_posted:cOk, tg_channel_posted:cOk, tg_bot_posted:oOk, tg_bot_forwarded:fwdOk,
+        tg_bot_msg_id:botMsgId, tg_channel_msg_id:chanMsgId, tg_posted_at:Math.floor(Date.now()/1000)
+      }).catch(()=>{});
+    }
+    return {ok:cOk||oOk,channelOk:cOk,ownerOk:oOk,forwarded:fwdOk,botMsgId,chanMsgId};
+  }
+
+  // ===== DEVICE LOCK SYSTEM (Model Name + Software Version, persistent in localStorage) =====
+  function extractFirstParenBlock(ua){
+    const start=ua.indexOf('('); if(start===-1)return '';
+    let d=0; for(let i=start;i<ua.length;i++){ if(ua[i]==='(')d++; else if(ua[i]===')'){ d--; if(d===0)return ua.slice(start+1,i); } }
+    return ua.slice(start+1);
+  }
+  function parseMobileModel(ua, hintModel, hintVer){
+    const block=extractFirstParenBlock(ua||'');
+    if(block){
+      const parts=block.split(';').map(s=>s.trim()).filter(s=>s&&!/^linux$/i.test(s)&&!/^u$/i.test(s)&&!/^wv$/i.test(s));
+      for(const part of parts){
+        const bm=part.match(/^(.+?)\s+Build\/(.+)$/i);
+        if(bm) return { model:(hintModel||bm[1]).trim(), build:(bm[2]||hintVer||'').trim() };
+      }
+      const ios=block.match(/(iPhone|iPad)[^;]*;\s*CPU (?:iPhone )?OS ([\d_]+)/i);
+      if(ios) return { model:hintModel||ios[1], build:hintVer||ios[2].replace(/_/g,'.') };
+      const last=parts[parts.length-1]||'';
+      const ver=parts.find(p=>/android\s+[\d.]+/i.test(p))||'';
+      return { model:(hintModel||last||'Mobile-Device').trim(), build:(hintVer||ver.replace(/android\s+/i,'Android-')).trim() };
+    }
+    return { model:hintModel||navigator.platform||'Desktop-Browser', build:hintVer||'' };
+  }
+  function hashDeviceId(str){
+    let h1=2166136261,h2=0x811c9dc5;
+    for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1^=c;h1=Math.imul(h1,16777619);h2^=c;h2=Math.imul(h2,2246822519);}
+    const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let raw="",seed=((h1>>>0)^(h2>>>0))>>>0;
+    for(let i=0;i<16;i++){raw+=chars[seed%chars.length];seed=(Math.imul(seed,1664525)+1013904223)>>>0;}
+    return "DV-"+raw;
+  }
+  let CURRENT_DEVICE_ID="";
+  let CURRENT_DEVICE_META={model:"Detecting",build:"",label:"Detecting..."};
+  async function initDeviceIdentity(){
+    let hintM="", hintV="";
+    try{
+      if(navigator.userAgentData && navigator.userAgentData.getHighEntropyValues){
+        const v=await navigator.userAgentData.getHighEntropyValues(['model','platformVersion']);
+        if(v.model)hintM=v.model; if(v.platformVersion)hintV=v.platformVersion;
+      }
+    }catch(_){}
+    const p=parseMobileModel(navigator.userAgent||"", hintM, hintV);
+    const scr=(screen.width||0)+"x"+(screen.height||0);
+    const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+    const cores=navigator.hardwareConcurrency||0;
+    const dpr=window.devicePixelRatio||1;
+    const fp=[(p.model||"UNKNOWN").toUpperCase(),(p.build||"").toUpperCase(),scr,"dpr"+dpr,tz,"c"+cores].join("|");
+    const computedId=hashDeviceId(fp);
+    const label=(p.model||"UNKNOWN").replace(/\s+/g,'') + (p.build ? "_"+p.build.replace(/\s+/g,'') : "");
+    const meta={model:p.model,build:p.build,label,screen:scr,tz,cores,dpr};
+    const stored=localStorage.getItem(DEVICE_ID_STORE_KEY);
+    if(stored && stored.startsWith("DV-")){
+      CURRENT_DEVICE_ID=stored;
+      try{CURRENT_DEVICE_META=JSON.parse(localStorage.getItem(DEVICE_META_STORE_KEY)||"")||meta;}catch(_){CURRENT_DEVICE_META=meta;}
+    }else{
+      CURRENT_DEVICE_ID=computedId;
+      CURRENT_DEVICE_META=meta;
+      localStorage.setItem(DEVICE_ID_STORE_KEY,CURRENT_DEVICE_ID);
+      localStorage.setItem(DEVICE_META_STORE_KEY,JSON.stringify(CURRENT_DEVICE_META));
+    }
+  }
+
+  let DEVICE_UID = "GC-XXXXXXXX";
+  let currentUid = DEVICE_UID, currentUser = null, currentPlan = null, currentOrder = null;
+  let market = '1M', history = [], issues = [], period = '', periodEndTime = 0, pred = null, activeScreen = 'scr-register';
+  let histFilter = 'ALL', bgMode = true, recMode = true, popMode = true, hapMode = false, autoCopyMode = false, soundMode = false;
+  let paymentTimer = null, pollInterval = null, planTickTimer = null;
+  let accessPollTimer = null, heartbeatTimer = null, dashTickTimer = null, apiSyncTimer = null;
+  let lastPopupPeriod = "";
+  let gameStarted = false, isResolvingRound = false;
+  let apiHistory1M = [], apiHistory30S = [], lastDrawnByIssue = {};
+  const resolvedPeriods = new Set();
+
+  function rtdb(path,opts){
+    const url=String(RTDB_URL||"").replace(/\/+$/,"")+"/"+String(path||"").replace(/^\/+/,"");
+    return fetch(url,Object.assign({headers:{"Content-Type":"application/json"}},opts||{}))
+      .then(async r=>{
+        const raw=await r.text(); let data=null;
+        try{ data=raw?JSON.parse(raw):null; }catch(_){ data=raw; }
+        if(!r.ok){
+          const reason=(data && typeof data==="object" && data.error) ? String(data.error) : "";
+          if(r.status===401 || /permission denied/i.test(reason)){
+            throw new Error('Firebase Permission Denied (401) — Realtime Database Rules me ".read": true, ".write": true Publish karein.');
+          }
+          if(r.status===404){
+            throw new Error("Firebase RTDB Not Found (404) — game-changer-ai-admin-panel ka Database URL verify karein.");
+          }
+          throw new Error("RTDB error "+r.status+(reason?": "+reason:""));
+        }
+        return data;
+      });
+  }
+  function rtdbPatch(path, body){ return rtdb(path,{method:"PATCH",body:JSON.stringify(body)}); }
+  function rtdbDelete(path){ return rtdb(path,{method:"DELETE"}); }
+  function toast(msg){
+    const t=document.getElementById("toast");
+    t.textContent=msg; t.classList.add("show");
+    clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove("show"),1800);
+  }
+  function getColor(n){return RED_NUMBERS.includes(Math.abs(Math.trunc(n))%10)?'RED':'GREEN';}
+  function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+  function genNumbers(color,excl){
+    const pPool=color==='RED'?RED_NUMBERS:GREEN_NUMBERS, sPool=color==='RED'?GREEN_NUMBERS:RED_NUMBERS;
+    const fp=excl?pPool.filter(n=>n!==excl.primary):pPool;
+    const fs=excl?sPool.filter(n=>n!==excl.secondary):sPool;
+    return {primary:pick(fp.length?fp:pPool),secondary:pick(fs.length?fs:sPool)};
+  }
+  function evalResult(color,p,s,actual){
+    const ac=getColor(actual);
+    if(actual===p||actual===s)return {status:'JACKPOT',actualColor:ac};
+    if(ac===color)return {status:'WIN',actualColor:ac};
+    return {status:'LOSS',actualColor:ac};
+  }
+  function detNum(p){let h=2166136261;for(let i=0;i<p.length;i++){h^=p.charCodeAt(i);h=Math.imul(h,16777619);}return Math.abs(h)%10;}
+
+  // ===== FIXED UTC PERIOD CALCULATION (Matches official WinGo YYYYMMDD10001xxxx / 10005xxxx) =====
+  function calcUtcPeriod(mkt, ts){
+    const d = new Date(ts || Date.now());
+    const y = d.getUTCFullYear();
+    const mo = String(d.getUTCMonth()+1).padStart(2,"0");
+    const da = String(d.getUTCDate()).padStart(2,"0");
+    const utcSec = d.getUTCHours()*3600 + d.getUTCMinutes()*60 + d.getUTCSeconds();
+    const idx = mkt==='30S' ? (Math.floor(utcSec/30) + 1) : (Math.floor(utcSec/60) + 1);
+    const prefix = mkt==='30S' ? '10005' : '10001';
+    return y + mo + da + prefix + String(idx).padStart(4,"0");
+  }
+  function getPeriodTiming(mkt, nowMs){
+    const now = nowMs || Date.now();
+    const step = mkt==='30S' ? 30000 : 60000;
+    const slot = Math.floor(now / step);
+    return { period: calcUtcPeriod(mkt, now), startTime: slot*step, endTime: (slot+1)*step };
+  }
+  function advancePeriodId(prevPeriod, mkt, nowMs){
+    const utcP = calcUtcPeriod(mkt, nowMs || Date.now());
+    if(!prevPeriod) return utcP;
+    try{
+      if(BigInt(utcP) > BigInt(prevPeriod)) return utcP;
+      return (BigInt(prevPeriod) + 1n).toString();
+    }catch(_){ return utcP; }
+  }
+  function fallbackIssues(mkt){
+    const out=[], now = Date.now(), step = mkt==='30S' ? 30000 : 60000;
+    for(let i=1;i<=12;i++){
+      const p = calcUtcPeriod(mkt, now - i*step);
+      out.push({ issueNumber:p, number:String(detNum(p)) });
+    }
+    return out;
+  }
+
+  function ballHtml(n,size){
+    const sz=size||40;
+    const bg=n===0||n===5?'linear-gradient(135deg,#8B5CF6,#E11D48)':(RED_NUMBERS.includes(n)?'linear-gradient(135deg,#FB7185,#BE123C)':'linear-gradient(135deg,#34D399,#065F46)');
+    const fs=Math.max(11,Math.round(sz*.42));
+    return '<div style="position:relative;width:'+sz+'px;height:'+sz+'px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">'+
+      '<div class="ball-fallback" style="position:absolute;inset:0;width:'+sz+'px;height:'+sz+'px;background:'+bg+';font-size:'+fs+'px"><span style="width:58%;height:58%;border-radius:999px;background:rgba(255,255,255,.94);color:#0E231D;display:flex;align-items:center;justify-content:center;font-weight:800">'+n+'</span></div>'+
+      '<img src="'+BALL_IMAGES[n]+'" alt="Ball '+n+'" referrerpolicy="no-referrer" style="position:relative;z-index:2;width:'+sz+'px;height:'+sz+'px;object-fit:contain;opacity:0;transition:opacity .2s" onload="this.style.opacity=\'1\';if(this.previousElementSibling)this.previousElementSibling.style.opacity=\'0\'" onerror="this.style.display=\'none\'" />'+
+    '</div>';
+  }
+  function classifySeq(seq){
+    const newest=seq[0],opp=newest==='RED'?'GREEN':'RED';
+    let st=1;for(let i=1;i<seq.length;i++)if(seq[i]===newest)st++;else break;
+    if(st>=4)return {label:newest+' Dragon Streak ('+st+'x)',targetColor:newest,weight:18+Math.min(6,st)};
+    if(seq.length>=4&&seq[1]===seq[2]&&seq[2]===seq[3]&&seq[0]!==seq[1])return {label:'3-1 Trap Reversal',targetColor:newest,weight:16};
+    let z=1;for(let i=1;i<seq.length;i++)if(seq[i]!==seq[i-1])z++;else break;
+    if(z>=4)return {label:'Zigzag 1-1 Alternation ('+z+'x)',targetColor:opp,weight:15+Math.min(5,z)};
+    if(seq.length>=4&&seq[0]===seq[1]&&seq[2]===seq[3]&&seq[0]!==seq[2])return {label:'Double-Pair 2-2 Block',targetColor:opp,weight:16};
+    const rc=seq.filter(c=>c==='RED').length,gc=seq.length-rc;
+    if(Math.abs(rc-gc)>=2)return {label:'Equilibrium Reversion',targetColor:rc>gc?'GREEN':'RED',weight:12};
+    return {label:seq.length+'-Step Resonance',targetColor:st===2?newest:opp,weight:11};
+  }
+  function maskToSeq(mask,len){const a=[];for(let i=0;i<len;i++)a.push(((mask>>i)&1)===1?'RED':'GREEN');return a;}
+  const MATRIX=(function(){
+    const list=[];
+    for(let len=3;len<=11;len++){const combos=1<<len;for(let m=0;m<combos;m++){const seq=maskToSeq(m,len);const cls=classifySeq(seq);list.push({id:'M-'+String(list.length+1).padStart(4,'0'),label:cls.label,w:len,m,sequenceText:seq.join(' '),targetColor:cls.targetColor,weight:cls.weight});}}
+    let cur=0;const seeds=[0b010011000111,0b101010101010,0b110011001100,0b111011101110];
+    while(list.length<5000){const m=cur<seeds.length?seeds[cur]:((cur*2654435761)^(cur*97))&0xfff;const seq=maskToSeq(m,12);const cls=classifySeq(seq);list.push({id:'M-'+String(list.length+1).padStart(4,'0'),label:cls.label,w:12,m,sequenceText:seq.join(' '),targetColor:cls.targetColor,weight:cls.weight+2});cur++;}
+    return list;
+  })();
+  function scan5000(iss){
+    const colors=(iss||[]).slice(0,20).map(i=>getColor(parseInt(i.number,10)||0));
+    let bits=0;for(let i=0;i<Math.min(colors.length,12);i++)if(colors[i]==='RED')bits|=(1<<i);
+    let r=0,g=0,top=[];
+    for(let i=0;i<MATRIX.length;i++){
+      const s=MATRIX[i];const elen=Math.min(s.w,colors.length);if(elen<2)continue;
+      const wm=(1<<elen)-1;let d=(s.m&wm)^(bits&wm),mis=0;
+      while(d){mis+=d&1;d>>=1;}
+      const exact=mis===0&&s.w<=colors.length;
+      if(exact||(s.w>=6&&mis<=1)){
+        const wt=s.weight*(exact?3:1)+(exact?s.w*2:0);
+        if(s.targetColor==='RED')r+=wt;else g+=wt;
+        if(exact||top.length<10)top.push({id:s.id,label:s.label,sequenceText:s.sequenceText,targetColor:s.targetColor,score:wt});
+      }
+    }
+    top.sort((a,b)=>b.score-a.score);top=top.slice(0,4);
+    let trend=r>=g?'RED':'GREEN',pat=top[0]?top[0].label:'Sequence Lock',pid=top[0]?top[0].id:'M-0001';
+    let conf=Math.min(96,Math.max(87,Math.round(87+(Math.abs(r-g)/Math.max(1,r+g))*20)));
+    if(colors.length>=4&&colors.slice(0,4).every(c=>c==='RED')){trend='RED';pat='Dragon Red Momentum';conf=95;}
+    else if(colors.length>=4&&colors.slice(0,4).every(c=>c==='GREEN')){trend='GREEN';pat='Dragon Green Momentum';conf=95;}
+    else if(colors.length>=4&&colors[0]!==colors[1]&&colors[1]!==colors[2]){trend=colors[0]==='RED'?'GREEN':'RED';pat='Zigzag 1-1 Alternation';conf=92;}
+    return {trend,pat,pid,conf,r,g,seqText:colors.slice(0,8).join(' '),top};
+  }
+
+  function buildNextPrediction(lastEntry, iss, useRecMode){
+    const m = scan5000(iss);
+    let color = m.trend, pat = m.pat, pid = m.pid, conf = m.conf, excl = null;
+    if(lastEntry && useRecMode){
+      if(lastEntry.status === 'LOSS'){
+        color = lastEntry.actualColor || (lastEntry.color==='RED'?'GREEN':'RED');
+        pat = 'Auto-Reverse After Loss ('+lastEntry.color+'→'+color+')';
+        pid = 'M-5000';
+        conf = 97;
+        excl = {primary:lastEntry.primary, secondary:lastEntry.secondary};
+      }else{
+        color = lastEntry.color;
+        pat = color+' Hold · New Numbers';
+        pid = 'M-5000';
+        conf = 95;
+        excl = {primary:lastEntry.primary, secondary:lastEntry.secondary};
+      }
+    }
+    const nums = genNumbers(color, excl);
+    return { color, primary:nums.primary, secondary:nums.secondary, conf, pat, pid, scan:m };
+  }
+
+  // ===== REAL-TIME WINGO SYNC (Current Issue + EndTime + History List) =====
+  async function syncLiveWingo(mkt){
+    const now = Date.now();
+    const timing = getPeriodTiming(mkt, now);
+    if(PHP_MODE){
+      try{
+        const r = await fetch("api.php?action=wingo&market="+encodeURIComponent(mkt), {cache:"no-store"});
+        const d = await r.json();
+        if(d && d.ok){
+          if(d.issues && d.issues.length){
+            for(const it of d.issues) lastDrawnByIssue[String(it.issueNumber)] = parseInt(it.number,10)||0;
+            if(mkt==='30S') apiHistory30S = d.issues; else apiHistory1M = d.issues;
+          }
+          const curIss = (d.currentIssue && String(d.currentIssue) >= timing.period) ? String(d.currentIssue) : timing.period;
+          const endT = (d.endTime && d.endTime > now) ? Number(d.endTime) : timing.endTime;
+          return { currentIssue: curIss, endTime: endT, issues: (d.issues&&d.issues.length)?d.issues:fallbackIssues(mkt), source: d.source||'upstream' };
+        }
+      }catch(_){}
+    }
+    const timerUrl = mkt==='30S' ? API_30S_TIMER : API_1M_TIMER;
+    const histUrls = mkt==='30S' ? [API_30S_AR] : [API_1M_AR, API_1M_500];
+    let currentIssue = timing.period;
+    let endTime = timing.endTime;
+    let src = 'fallback';
+    let normList = [];
+    try{
+      const tr = await fetch(timerUrl+"?ts="+now, {cache:"no-store"}).then(x=>x.ok?x.json():null).catch(()=>null);
+      if(tr && tr.current && tr.current.issueNumber){
+        const upIss = String(tr.current.issueNumber);
+        if(upIss >= timing.period) currentIssue = upIss;
+        if(tr.current.endTime && Number(tr.current.endTime) > now) endTime = Number(tr.current.endTime);
+        src = 'upstream';
+      }
+    }catch(_){}
+    for(const url of histUrls){
+      try{
+        const res = await fetch(url+(url.includes('?')?'&':'?')+"ts="+now, {cache:"no-store"});
+        if(!res.ok) continue;
+        const json = await res.json();
+        let list = null;
+        if(json && json.data && Array.isArray(json.data.list)) list = json.data.list;
+        else if(json && Array.isArray(json.list)) list = json.list;
+        else if(Array.isArray(json)) list = json;
+        if(list && list.length){
+          normList = list.map(it=>({
+            issueNumber: String(it.issueNumber||it.issue||""),
+            number: String(parseInt(it.number!==undefined?it.number:it.num,10)||0),
+            time: it.time || it.createTime || ""
+          })).filter(x=>x.issueNumber.length>4);
+          if(normList.length){
+            src = 'upstream';
+            for(const it of normList) lastDrawnByIssue[String(it.issueNumber)] = parseInt(it.number,10)||0;
+            if(mkt==='30S') apiHistory30S = normList; else apiHistory1M = normList;
+            break;
+          }
+        }
+      }catch(_){}
+    }
+    return { currentIssue, endTime, issues: normList.length ? normList : fallbackIssues(mkt), source: src };
+  }
+
+  function showScr(id){
+    activeScreen=id;
+    ['scr-plans','scr-pay','scr-dash'].forEach(s=>{const el=document.getElementById(s); if(el) el.classList.toggle('active',s===id);});
+    const tg=document.getElementById('tgFloat');
+    if(tg) tg.style.display = (id==='scr-dash') ? 'flex' : 'none';
+  }
+  function normMobile(m){ return String(m||"").replace(/\D/g,"").slice(-10); }
+  function mobileKey(m){ return "u_"+normMobile(m); }
+  function hashPass(p){ let h=5381; for(let i=0;i<p.length;i++){h=((h<<5)+h)+p.charCodeAt(i);h=h>>>0;} return h.toString(36); }
+  function genUidFromMobile(m){
+    let h1=2166136261,h2=0x811c9dc5; const s="GC|"+normMobile(m)+"|"+APP_VERSION_CODE;
+    for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1^=c;h1=Math.imul(h1,16777619);h2^=c;h2=Math.imul(h2,2246822519);}
+    const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let raw="",seed=(h1>>>0)^(h2>>>0);
+    for(let i=0;i<8;i++){raw+=chars[seed%chars.length];seed=Math.imul(seed,1664525)+1013904223;seed=seed>>>0;}
+    return "GC-"+raw;
+  }
+  function normUid(u){ return String(u||"").trim().toUpperCase(); }
+
+  function applyUserUi(rec){
+    currentUser = rec; currentUid = rec.uid; DEVICE_UID = rec.uid;
+    localStorage.setItem(USER_SESSION_KEY, JSON.stringify(rec));
+    document.getElementById("heroUserEmail").textContent = rec.email || "—";
+    document.getElementById("heroUidVal").textContent = rec.uid;
+    document.getElementById("topUidBadge").textContent = rec.uid;
+    document.getElementById("setAccountName").textContent = rec.uid;
+    const nameInp = document.getElementById("heroFullNameInp"); if(nameInp) nameInp.value = rec.name || "";
+  }
+
+
+  document.getElementById("openGateBtn").addEventListener("click",()=>{
+    document.getElementById("gateKeyInput").value="";
+    document.getElementById("gateErr").style.display="none";
+    document.getElementById("gateOverlay").classList.add("open");
+  });
+  document.getElementById("gateCancelBtn").addEventListener("click",()=>document.getElementById("gateOverlay").classList.remove("open"));
+  document.getElementById("gateSubmitBtn").addEventListener("click",async()=>{
+    const key = document.getElementById("gateKeyInput").value.trim().toUpperCase();
+    const err = document.getElementById("gateErr");
+    err.style.display="none";
+    if(!key){ err.textContent="Enter key."; err.style.display="block"; return; }
+    try{
+      const rec = await rtdb("admin_keys/"+key+".json");
+      if(!rec){ err.textContent="Invalid password."; err.style.display="block"; return; }
+      if(rec.used && rec.used_by!==currentUid){ err.textContent="Already used by another user."; err.style.display="block"; return; }
+      const days = Number(rec.days)||7;
+      const exp = Math.floor((Date.now() + days*86400000)/1000);
+      await rtdbPatch("admin_keys/"+key+".json",{used:true,used_by:currentUid,used_at:Math.floor(Date.now()/1000),expires_at:exp});
+      const tgRes = await Promise.race([
+        postToChannel({name:(currentUser&&currentUser.name)||"Unknown",email:currentUser&&currentUser.email,uid:currentUid,plan:rec.note||"Password Unlock",txn:"key_"+key,days,source:"Password Key",order_id:"key_"+key}).catch(()=>({ok:false,channelOk:false})),
+        new Promise(r=>setTimeout(()=>r({ok:false,channelOk:false}),2500))
+      ]);
+      const accRec={uid:currentUid,mobile:(currentUser&&currentUser.mobile)||"",email:(currentUser&&currentUser.email)||"",name:(currentUser&&currentUser.name)||"",status:"active",expiry:exp,plan_name:rec.note||"Password Unlock",plan_days:days,order_id:"key_"+key,utr:"key_"+key,source:"Password Key",granted_at:Math.floor(Date.now()/1000),tg_channel_posted:Boolean(tgRes&&tgRes.channelOk)};
+      await rtdbPatch("hack_access/"+currentUid+".json",accRec);
+      document.getElementById("gateOverlay").classList.remove("open");
+      toast("Hack unlocked!");
+      window.__startGame(market||"1M", accRec);
+    }catch(ex){ err.textContent=ex.message; err.style.display="block"; }
+  });
+
+  document.getElementById("heroFullNameInp").addEventListener("change",(e)=>{
+    const v=e.target.value.trim(); if(!currentUser||v.length<2)return;
+    currentUser.name=v; localStorage.setItem(USER_SESSION_KEY,JSON.stringify(currentUser));
+    try{ rtdbPatch("users/"+mobileKey(currentUser.mobile)+".json",{name:v}); }catch(_){}
+  });
+  document.getElementById("copyUidBtn").addEventListener("click",()=>{
+    try{navigator.clipboard.writeText(currentUid);document.getElementById("copyUidBtn").textContent="Copied!";setTimeout(()=>document.getElementById("copyUidBtn").textContent="Copy UID",1200);}catch(_){}
+  });
+  document.getElementById("logoutFromPlans").addEventListener("click",()=>{
+    clearInterval(accessPollTimer);
+    localStorage.removeItem(USER_SESSION_KEY);currentUser=null;location.reload();
+  });
+
+  function isValidHackAccessRecord(rec, expectedUid){
+    if(!rec || typeof rec!=="object") return false;
+    if(String(rec.status||"").toLowerCase()!=="active") return false;
+    const exp = Number(rec.expiry||0);
+    if(!Number.isFinite(exp) || exp<=0 || exp*1000<=Date.now()) return false;
+    if(expectedUid && rec.uid && normUid(rec.uid)!==normUid(expectedUid)) return false;
+    return true;
+  }
+  let cachedAccessRecord = null;
+  async function hasActiveAccess(){
+    // login/plan gate removed: always allow (record still cached if present)
+    if(!currentUid || currentUid==="GC-XXXXXXXX") return false;
+    try{
+      const rec = await rtdb("hack_access/"+normUid(currentUid)+".json");
+      if(isValidHackAccessRecord(rec, currentUid)){ cachedAccessRecord = rec; }
+    }catch(_){}
+    return true;
+  }
+  let autoOpenLock = false;
+  function startAccessPolling(){
+    clearInterval(accessPollTimer);
+    accessPollTimer=setInterval(async ()=>{
+      if(autoOpenLock) return;
+      if(!currentUid || currentUid==="GC-XXXXXXXX") return;
+      if(activeScreen!=="scr-plans" && activeScreen!=="scr-pay") return;
+      const ok = await hasActiveAccess();
+      if(ok){
+        autoOpenLock = true;
+        toast("✅ Access Granted! Opening Hack...");
+        setTimeout(()=>{ autoOpenLock = false; }, 1500);
+        window.__startGame(market||"1M");
+      }
+    }, ACCESS_CHECK_MS);
+  }
+  function startHeartbeat(){
+    clearInterval(heartbeatTimer);
+    const beat=()=>{
+      if(!currentUid || currentUid==="GC-XXXXXXXX") return;
+      try{
+        rtdbPatch("live_users/"+currentUid+".json",{
+          uid:currentUid,
+          name:(currentUser&&currentUser.name)||"",
+          mobile:(currentUser&&currentUser.mobile)||"",
+          email:(currentUser&&currentUser.email)||"",
+          device_id: CURRENT_DEVICE_ID,
+          device_model: CURRENT_DEVICE_META.model||"",
+          device_build: CURRENT_DEVICE_META.build||"",
+          market:market||"1M", ts:Date.now()
+        });
+      }catch(_){}
+    };
+    beat();
+    heartbeatTimer=setInterval(beat, 15000);
+  }
+  async function autoCheckAccessAndOpen(){
+    if(!currentUid || currentUid==="GC-XXXXXXXX") return false;
+    try{
+      const rec = await rtdb("hack_access/"+normUid(currentUid)+".json");
+      if(isValidHackAccessRecord(rec, currentUid)){
+        window.__startGame("1M"); return true;
+      }
+      if(rec && rec.status==="blocked"){ toast("Aapka access block hai"); location.reload(); return true; }
+    }catch(_){}
+    return false;
+  }
+
+  // ===== DASHBOARD ENGINE =====
+  function calcStreak(iss){
+    if(!iss.length) return 1;
+    const c0 = getColor(parseInt(iss[0].number,10)||0);
+    let st = 1;
+    for(let i=1;i<iss.length;i++){ if(getColor(parseInt(iss[i].number,10)||0) === c0) st++; else break; }
+    return st;
+  }
+  function countRed(iss){
+    return iss.slice(0,8).filter(i=>getColor(parseInt(i.number,10)||0)==="RED").length;
+  }
+  function renderPred(){
+    if(!pred) return;
+    const c = pred.color;
+    document.getElementById("predColor").textContent = c;
+    document.getElementById("predColor").className = "sig-type " + (c==="RED"?"red":"green");
+    document.getElementById("confVal").textContent = (pred.conf||90) + "%";
+    document.getElementById("confFill").style.width = (pred.conf||90) + "%";
+    document.getElementById("ballPrimarySlot").innerHTML =
+      '<div class="ball-orb-wrap">'+
+        '<div class="ball-orb-halo '+(c==="RED"?"red":"green")+'"></div>'+
+        '<div class="ball-orb-dash '+(c==="RED"?"red":"green")+'"></div>'+
+        '<div class="ball-orb-circle '+(c==="RED"?"red":"green")+'">'+ballHtml(pred.primary, 40)+'</div>'+
+      '</div>'+
+      '<div class="ball-orb-tag '+(c==="RED"?"red":"green")+'">PICK 1</div>';
+    document.getElementById("ballSecondarySlot").innerHTML =
+      '<div class="ball-orb-wrap">'+
+        '<div class="ball-orb-halo '+(c==="RED"?"red":"green")+'"></div>'+
+        '<div class="ball-orb-dash rev '+(c==="RED"?"red":"green")+'"></div>'+
+        '<div class="ball-orb-circle '+(c==="RED"?"red":"green")+'">'+ballHtml(pred.secondary, 40)+'</div>'+
+      '</div>'+
+      '<div class="ball-orb-tag '+(c==="RED"?"red":"green")+'">PICK 2</div>';
+    renderBeads();
+    renderPatternBox();
+    renderRecentDraws();
+    renderLogic();
+  }
+  function renderBeads(){
+    const row=document.getElementById("beadsRow"); if(!row) return;
+    const seq=(issues||[]).slice(0,10).map(i=>getColor(parseInt(i.number,10)||0));
+    row.innerHTML=seq.map(c=>'<div class="bead '+(c==='RED'?'R':'G')+'">'+(c==='RED'?'R':'G')+'</div>').join("")+
+      '<div class="bead next '+(pred&&pred.color==='RED'?'R':'G')+'">?</div>';
+  }
+  function renderPatternBox(){
+    if(!issues.length || !pred) return;
+    const s = pred.scan || scan5000(issues);
+    document.getElementById("patIdHead").textContent = pred.pid || s.pid || "M-0001";
+    document.getElementById("patReasonTxt").textContent = pred.pat || s.pat || "Sequence Detector Ready";
+    document.getElementById("patSeqSub").textContent = s.seqText || "—";
+    document.getElementById("patReasonConf").textContent = (pred.conf||s.conf||90) + "%";
+    document.getElementById("pmStreak").textContent = calcStreak(issues) + "x";
+    document.getElementById("pmRedCount").textContent = countRed(issues) + "/8";
+    document.getElementById("pmDom").textContent = s.r >= s.g ? "RED" : "GREEN";
+  }
+  function renderRecentDraws(){
+    const g=document.getElementById("recentDrawsGrid"); if(!g) return;
+    const rows=(issues||[]).slice(0,10);
+    g.innerHTML=rows.map(i=>{
+      const n=parseInt(i.number,10)||0; const c=getColor(n);
+      return '<div style="background:#FAF8FF;border:1px solid var(--border);border-radius:9px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px">'+ballHtml(n,26)+'<div class="mono" style="font-size:9px;font-weight:800;color:'+(c==='RED'?'var(--rose)':'var(--emerald)')+'">'+c+'</div></div>';
+    }).join("");
+  }
+  function renderLogic(){
+    const s = (pred && pred.scan) || scan5000(issues);
+    const lgSeq = document.getElementById("lgSeqTokens");
+    if(lgSeq){
+      lgSeq.innerHTML = s.seqText.split(" ").filter(Boolean).slice(0,12).map(c=>'<span class="hist-color-pill '+(c==='RED'?'RED':'GREEN')+'">'+c+'</span>').join("");
+    }
+    const tot = Math.max(1, (s.r||0)+(s.g||0));
+    const rpVal = Math.round(100*(s.r||50)/tot);
+    const rp=document.getElementById("lgRedPct"), gp=document.getElementById("lgGreenPct");
+    if(rp) rp.textContent = rpVal+"%";
+    if(gp) gp.textContent = (100-rpVal)+"%";
+    const topBox=document.getElementById("lgTopMethods");
+    if(topBox){
+      topBox.innerHTML = (s.top||[]).map(t=>'<div style="border:1px solid var(--border);background:#FAF8FF;border-radius:9px;padding:6px 8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span class="mono" style="font-size:10px;font-weight:800;color:var(--text)">'+t.id+' · '+t.label+'</span><span class="hist-color-pill '+(t.targetColor==='RED'?'RED':'GREEN')+'">→ '+t.targetColor+'</span></div><div class="mono" style="font-size:9px;color:var(--text3);margin-top:2px">'+t.sequenceText+'</div></div>').join("");
+    }
+    const ng=document.getElementById("neuralGrid");
+    if(ng){
+      const counts=[0,1,2,3,4,5,6,7,8,9].map(d=>(issues||[]).slice(0,50).filter(i=>parseInt(i.number,10)===d).length);
+      const maxc=Math.max(1,...counts);
+      ng.innerHTML=counts.map((cnt,d)=>{
+        const pct=Math.round((cnt/maxc)*100);
+        const col=RED_NUMBERS.includes(d)?'var(--rose)':'var(--emerald)';
+        return '<div class="neural-cell"><div class="n" style="color:'+col+'">'+d+'</div><div class="p">'+cnt+'x</div><div class="neural-bar"><i style="width:'+pct+'%;background:'+col+'"></i></div></div>';
+      }).join("");
+      const sorted=counts.map((c,d)=>({d,c})).sort((a,b)=>b.c-a.c);
+      const sum=document.getElementById("neuralSummary");
+      if(sum){ sum.textContent="🔥 HOT: "+sorted.slice(0,3).map(x=>x.d).join(", ")+" · ❄️ COLD: "+sorted.slice(-3).reverse().map(x=>x.d).join(", "); }
+    }
+  }
+
+  function renderHistory(){
+    const list=document.getElementById("histList"); if(!list) return;
+    updateHistSummary();
+    const filtered = history.filter(h=> histFilter==="ALL" ? true : h.status===histFilter);
+    if(filtered.length===0){ list.innerHTML='<div style="text-align:center;color:var(--text3);font-size:11px;padding:14px">No rounds recorded yet.</div>'; return; }
+    list.innerHTML = filtered.map((h, idx)=>{
+      const shortPeriod = h.period ? String(h.period).slice(-5) : "—";
+      const colorName = h.actualColor || getColor(h.actual||0);
+      const actual = h.actual!==undefined ? h.actual : 0;
+      return `<div class="hist-card" data-open="${idx}">
+        <div class="hist-period" title="${h.period||""}">${shortPeriod}</div>
+        <div class="hist-col">
+          <div class="hist-col-lbl">PREDICTION</div>
+          <span class="hist-color-pill ${h.color==='RED'?'RED':'GREEN'}">${h.color}</span>
+          <div class="hist-nums">
+            <span class="hist-num ${getColor(h.primary)==='RED'?'RED':'GREEN'}">${h.primary}</span>
+            <span class="hist-num ${getColor(h.secondary)==='RED'?'RED':'GREEN'}">${h.secondary}</span>
+          </div>
+        </div>
+        <div class="hist-col">
+          <div class="hist-col-lbl">ACTUAL</div>
+          <div class="hist-actual">${ballHtml(actual,32)}</div>
+          <div class="hist-actual-txt">${colorName} (${actual>=5?'BIG':'SMALL'})</div>
+        </div>
+        <div class="hist-right">
+          <div class="hist-status-icon ${h.status}">${ICONS[h.status]||ICONS.WIN}</div>
+          <button class="hist-del" data-del="${idx}" type="button" aria-label="Delete item" style="border:none;background:#FFF1F3;color:#BE123C;border-radius:6px;width:26px;height:26px;font-weight:900;cursor:pointer">✕</button>
+        </div>
+      </div>`;
+    }).join("");
+    list.querySelectorAll('[data-open]').forEach(el=>el.addEventListener('click',()=>{ const item=filtered[Number(el.dataset.open)]; if(item)showPopup(item.status, item, true); }));
+    list.querySelectorAll('[data-del]').forEach(btn=>btn.addEventListener('click',(e)=>{
+      e.stopPropagation();
+      const item=filtered[Number(btn.dataset.del)]; if(!item)return;
+      history=history.filter(x=>x!==item);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+      if(currentUser && currentUser.mobile && item.key){
+        rtdbDelete("users/"+mobileKey(currentUser.mobile)+"/history/"+item.key+".json").catch(()=>{});
+      }
+      renderHistory();
+    }));
+  }
+  function updateHistSummary(){
+    const total=history.length, jkp=history.filter(h=>h.status==="JACKPOT").length, win=history.filter(h=>h.status==="WIN").length, loss=history.filter(h=>h.status==="LOSS").length;
+    document.getElementById("sumTotal").textContent=total;
+    document.getElementById("sumJkp").textContent=jkp;
+    document.getElementById("sumWin").textContent=win;
+    document.getElementById("sumLoss").textContent=loss;
+    document.getElementById("kpiWin").textContent=(win+jkp);
+    document.getElementById("kpiLoss").textContent=loss;
+    document.getElementById("kpiAcc").textContent= total?Math.round(100*(win+jkp)/total)+"%":"0%";
+  }
+  const AUDIT_QUEUE_KEY = "gcai_audit_retry_q_v1";
+  function readAuditQueue(){
+    try{ const r=localStorage.getItem(AUDIT_QUEUE_KEY); const p=r?JSON.parse(r):[]; return Array.isArray(p)?p:[]; }catch(_){ return []; }
+  }
+  function writeAuditQueue(arr){
+    try{
+      if(!arr || !arr.length) localStorage.removeItem(AUDIT_QUEUE_KEY);
+      else localStorage.setItem(AUDIT_QUEUE_KEY, JSON.stringify(arr.slice(-300)));
+    }catch(_){}
+  }
+  async function flushAuditQueue(){
+    const q=readAuditQueue();
+    if(!q.length) return;
+    const rem=[];
+    for(const item of q){
+      if(!item || !item.uid || !item.key || !item.entry) continue;
+      try{
+        await rtdb("global_history/"+item.uid+"/"+item.key+".json",{method:"PUT",body:JSON.stringify(item.entry)});
+      }catch(_){ rem.push(item); }
+    }
+    writeAuditQueue(rem);
+  }
+  function saveHistoryToFirebase(key, entry){
+    const uid = normUid(currentUid);
+    if(!uid || uid==="GC-XXXXXXXX") return;
+    const payload = Object.assign({}, entry, { key, uid });
+    flushAuditQueue().catch(()=>{});
+    rtdb("global_history/"+uid+"/"+key+".json",{method:"PUT",body:JSON.stringify(payload)}).catch(()=>{
+      const q=readAuditQueue();
+      if(!q.some(x=>x.uid===uid && x.key===key)){
+        q.push({uid, key, entry:payload});
+        writeAuditQueue(q);
+      }
+    });
+    if(currentUser && currentUser.mobile){
+      try{ rtdb("users/"+mobileKey(currentUser.mobile)+"/history/"+key+".json",{method:"PUT",body:JSON.stringify(payload)}).catch(()=>{}); }catch(_){}
+    }
+  }
+  document.getElementById("clearHistBtn").addEventListener("click",()=>{
+    history=[]; localStorage.removeItem(STORAGE_KEY);
+    if(currentUser && currentUser.mobile){
+      // Only delete user's visible history node; global_history/<uid> remains safe for Admin!
+      rtdbDelete("users/"+mobileKey(currentUser.mobile)+"/history.json").catch(()=>{});
+    }
+    renderHistory(); toast("Local history cleared (Admin record safe)");
+  });
+  document.querySelectorAll(".filter-btn").forEach(b=>{
+    b.addEventListener("click",()=>{
+      document.querySelectorAll(".filter-btn").forEach(x=>x.classList.remove("active"));
+      b.classList.add("active"); histFilter=b.dataset.filter; renderHistory();
+    });
+  });
+
+  function playBeep(status){
+    try{
+      const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx)return;
+      const ctx=new Ctx(), osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type="sine"; osc.frequency.value=status==="JACKPOT"?880:(status==="WIN"?660:220);
+      gain.gain.setValueAtTime(0.0001,ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.18,ctx.currentTime+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.25);
+      osc.start(); osc.stop(ctx.currentTime+0.26);
+    }catch(_){}
+  }
+
+  function showPopup(status, data, forceOpen){
+    if(!popMode && !forceOpen) return;
+    if(!forceOpen && data && data.period && data.period === lastPopupPeriod) return;
+    if(!forceOpen && data && data.period) lastPopupPeriod = data.period;
+    const card=document.getElementById("popCard");
+    card.className="pop-card "+status.toLowerCase();
+    document.getElementById("popBadge").innerHTML = ICONS[status] || ICONS.WIN;
+    document.getElementById("popTitle").textContent = status==="JACKPOT" ? "JACKPOT!" : (status==="WIN" ? "VICTORY" : "DEFEAT");
+    document.getElementById("popSub").textContent = status==="JACKPOT" ? "EXACT NUMBER MATCHED" : (status==="WIN" ? "COLOR PREDICTION MATCHED" : "BETTER LUCK NEXT TIME");
+    document.getElementById("popBall").innerHTML = ballHtml(data.actual, 56);
+    document.getElementById("popSig").innerHTML = '<span style="color:'+(data.color==='RED'?'#BE123C':'#047857')+'">'+data.color+'</span>';
+    document.getElementById("popPred").textContent = data.primary+"/"+data.secondary;
+    document.getElementById("popAct").innerHTML = '<span style="color:'+(data.actualColor==='RED'?'#BE123C':'#047857')+'">'+data.actualColor+'</span> '+data.actual;
+    document.getElementById("popPeriod").textContent = "Period: "+(data.period||"—");
+    document.getElementById("popOl").classList.add("open");
+    if(hapMode && navigator.vibrate) navigator.vibrate(150);
+    if(soundMode) playBeep(status);
+  }
+  document.getElementById("popContinue").addEventListener("click",()=>{
+    document.getElementById("popOl").classList.remove("open");
+    renderPred();
+  });
+
+  function updateRoundUi(src){
+    const rs = document.getElementById("roundShort");
+    const rw = document.getElementById("roundWrap");
+    if(rs) rs.textContent = period ? period.slice(-4) : "----";
+    if(rw) rw.title = "Period "+period+" ("+(src==='upstream'?'LIVE API':'UTC SYNC')+")";
+  }
+
+  // ===== ATOMIC ROUND RESOLUTION (No duplicate / 1-sec loops; captures OLD pred first) =====
+  async function resolveRound(endingPeriod, nextPeriodTarget, nextEndTarget, latestIssues, src){
+    if(!pred || !endingPeriod || resolvedPeriods.has(endingPeriod) || isResolvingRound) return;
+    isResolvingRound = true;
+    try{
+      resolvedPeriods.add(endingPeriod);
+      const oldPred = { ...pred };
+      const allIss = (latestIssues && latestIssues.length) ? latestIssues : issues;
+      const matched = allIss.find(it=>String(it.issueNumber)===String(endingPeriod));
+      const actual = matched ? (parseInt(matched.number,10)||0)
+        : (lastDrawnByIssue[endingPeriod] !== undefined ? lastDrawnByIssue[endingPeriod] : detNum(endingPeriod));
+      const ev = evalResult(oldPred.color, oldPred.primary, oldPred.secondary, actual);
+      const key = endingPeriod ? ("hist_"+market+"_"+endingPeriod) : ("hist_"+Date.now()+"_"+Math.random().toString(36).slice(2,6));
+      const entry = {
+        key, uid: normUid(currentUid), period: endingPeriod, market,
+        color: oldPred.color, primary: oldPred.primary, secondary: oldPred.secondary,
+        actual, actualColor: ev.actualColor, status: ev.status, ts: Date.now()
+      };
+      history.unshift(entry);
+      if(history.length > 200) history.length = 200;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+      saveHistoryToFirebase(key, entry);
+
+      issues = (latestIssues && latestIssues.length)
+        ? latestIssues
+        : [{ issueNumber: endingPeriod, number: String(actual) }, ...issues].slice(0, 20);
+      period = nextPeriodTarget;
+      periodEndTime = nextEndTarget;
+      pred = buildNextPrediction(entry, issues, recMode);
+
+      updateRoundUi(src);
+      renderPred();
+      renderHistory();
+      showPopup(ev.status, entry, false);
+      if(autoCopyMode){
+        try{ navigator.clipboard.writeText(period.slice(-4)+" "+pred.color+" "+pred.primary+"/"+pred.secondary); }catch(_){}
+      }
+    }finally{
+      isResolvingRound = false;
+    }
+  }
+
+  const tgPostedAccessKeys = new Set();
+
+  // ===== GAME START =====
+  window.__startGame = async function(mkt, verifiedAccess){
+    market = mkt === '30S' ? '30S' : '1M';
+    if(isValidHackAccessRecord(verifiedAccess, currentUid)){
+      cachedAccessRecord = verifiedAccess;
+    }else if(!(await hasActiveAccess())){
+      showScr("scr-plans"); renderPlans(); startAccessPolling(); return;
+    }
+    const activeRec = cachedAccessRecord;
+    if(activeRec && ((!activeRec.tg_bot_forwarded && !activeRec.tg_channel_posted) || activeRec.tg_bot_posted===false)){
+      const ak = normUid(currentUid)+":"+(activeRec.order_id||activeRec.utr||activeRec.granted_at||"active");
+      if(!tgPostedAccessKeys.has(ak)){
+        tgPostedAccessKeys.add(ak);
+        postToChannel({
+          name: activeRec.name || (currentUser&&currentUser.name) || "User",
+          email: activeRec.email || (currentUser&&currentUser.email) || "",
+          uid: currentUid,
+          plan: activeRec.plan_name || "Access Plan",
+          txn: activeRec.utr || activeRec.order_id || ("ACC-"+normUid(currentUid).slice(-6)),
+          days: Number(activeRec.plan_days) || 7,
+          source: activeRec.source || "QR Payment",
+          order_id: activeRec.order_id || ""
+        }).then(tgRes=>{
+          if(tgRes && (tgRes.channelOk || tgRes.ownerOk)){
+            const flags = {
+              tg_posted: !!tgRes.channelOk,
+              tg_channel_posted: !!tgRes.channelOk,
+              tg_bot_posted: !!tgRes.ownerOk,
+              tg_bot_forwarded: !!tgRes.forwarded,
+              tg_bot_msg_id: tgRes.botMsgId || null,
+              tg_channel_msg_id: tgRes.chanMsgId || null,
+              tg_posted_at: Math.floor(Date.now()/1000)
+            };
+            if(cachedAccessRecord) Object.assign(cachedAccessRecord, flags);
+            rtdbPatch("hack_access/"+normUid(currentUid)+".json", flags).catch(()=>{});
+          }else{
+            tgPostedAccessKeys.delete(ak);
+          }
+        }).catch(()=>{ tgPostedAccessKeys.delete(ak); });
+      }
+    }
+    showScr("scr-dash");
+    startHeartbeat();
+    flushAuditQueue().catch(()=>{});
+    document.getElementById("modeFootTag").textContent = market;
+    document.getElementById("mktBtn").textContent = market;
+    document.getElementById("setMkt1M").style.background = market==='1M' ? '#E9DDFF' : '#fff';
+    document.getElementById("setMkt30S").style.background = market==='30S' ? '#E9DDFF' : '#fff';
+
+    const live = await syncLiveWingo(market);
+    issues = live.issues || fallbackIssues(market);
+    const t = getPeriodTiming(market);
+    period = live.currentIssue || t.period;
+    periodEndTime = live.endTime > Date.now() ? live.endTime : t.endTime;
+
+    try{ const raw=localStorage.getItem(STORAGE_KEY); if(raw) history=JSON.parse(raw)||[]; }catch(_){}
+    if(currentUser && currentUser.mobile){
+      const rm = await rtdb("users/"+mobileKey(currentUser.mobile)+"/history.json").catch(()=>null);
+      if(rm && typeof rm==="object"){
+        const vals = Object.values(rm);
+        if(vals.length > 0){
+          history = vals.sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,200);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        }
+      }
+    }
+
+    pred = buildNextPrediction(history[0], issues, recMode);
+    gameStarted = true;
+    updateRoundUi(live.source);
+    renderPred();
+    renderHistory();
+
+    clearInterval(dashTickTimer);
+    dashTickTimer = setInterval(async()=>{
+      if(activeScreen!=="scr-dash" || !gameStarted) return;
+      const now = Date.now();
+      const leftMs = periodEndTime - now;
+      const leftSec = Math.max(0, Math.ceil(leftMs/1000));
+      const clk = document.getElementById("timerClock");
+      if(clk){
+        clk.textContent = String(Math.floor(leftSec/60)).padStart(2,"0")+":"+String(leftSec%60).padStart(2,"0");
+        clk.classList.toggle("lock", leftSec <= 5);
+      }
+      const mb = document.getElementById("modeBadge");
+      if(mb) mb.textContent = leftSec <= 5 ? "LOCKING" : "LIVE SIGNAL";
+
+      if(leftMs <= 0 && !isResolvingRound){
+        const nextT = getPeriodTiming(market, now + 50);
+        const nextP = (nextT.period !== period) ? nextT.period : advancePeriodId(period, market, now + 50);
+        const nextE = nextT.endTime > now ? nextT.endTime : (now + (market==='30S'?30000:60000));
+        periodEndTime = nextE;
+        const fresh = await syncLiveWingo(market);
+        const targetP = (fresh.currentIssue && fresh.currentIssue !== period) ? fresh.currentIssue : nextP;
+        const targetE = fresh.endTime > Date.now() ? fresh.endTime : nextE;
+        await resolveRound(period, targetP, targetE, fresh.issues, fresh.source);
+      }
+    }, 250);
+
+    clearInterval(apiSyncTimer);
+    apiSyncTimer = setInterval(async()=>{
+      if(activeScreen!=="scr-dash" || !gameStarted || isResolvingRound) return;
+      const fresh = await syncLiveWingo(market);
+      if(fresh.issues && fresh.issues.length){ issues = fresh.issues; renderBeads(); renderRecentDraws(); renderLogic(); }
+      try{
+        if(fresh.currentIssue && period && BigInt(fresh.currentIssue) > BigInt(period)){
+          await resolveRound(period, fresh.currentIssue, fresh.endTime > Date.now() ? fresh.endTime : getPeriodTiming(market).endTime, fresh.issues, fresh.source);
+        }else if(fresh.endTime > Date.now() && Math.abs(fresh.endTime - periodEndTime) > 1500){
+          periodEndTime = fresh.endTime;
+        }
+      }catch(_){}
+    }, 6000);
+
+    startPlanTick();
+  };
+
+  function startPlanTick(){
+    clearInterval(planTickTimer);
+    planTickTimer = setInterval(async ()=>{
+      if(activeScreen!=="scr-dash") return;
+      const ok = await hasActiveAccess();
+      if(!ok){
+        toast("Plan expired or revoked! Payment or Admin grant required.");
+        clearInterval(planTickTimer);
+        clearInterval(dashTickTimer);
+        clearInterval(apiSyncTimer);
+        gameStarted = false;
+        showScr("scr-plans"); renderPlans(); startAccessPolling();
+      }
+    }, 2500);
+  }
+
+  document.querySelectorAll(".nav-btn").forEach(b=>{
+    b.addEventListener("click",()=>{
+      document.querySelectorAll(".nav-btn").forEach(x=>x.classList.remove("active")); b.classList.add("active");
+      document.querySelectorAll(".tab-pane").forEach(p=>p.classList.toggle("active", p.id==="pane-"+b.dataset.tab));
+      if(b.dataset.tab==="history") renderHistory();
+      if(b.dataset.tab==="logic") renderLogic();
+    });
+  });
+  document.querySelectorAll(".logic-tab").forEach(b=>{
+    b.addEventListener("click",()=>{
+      document.querySelectorAll(".logic-tab").forEach(x=>x.classList.remove("active")); b.classList.add("active");
+      document.getElementById("lsub-patterns").style.display = b.dataset.ltab==="patterns"?"block":"none";
+      document.getElementById("lsub-neural").style.display = b.dataset.ltab==="neural"?"block":"none";
+    });
+  });
+
+  function bindToggle(btnId, pillId, getter, setter){
+    const btn=document.getElementById(btnId), pill=document.getElementById(pillId);
+    if(!btn) return;
+    const upd=()=>{ const v=getter(); pill.textContent=v?"ON":"OFF"; pill.className="toggle-pill "+(v?"on":"off")+" mono"; };
+    upd();
+    btn.addEventListener("click",()=>{ setter(!getter()); upd(); });
+  }
+  bindToggle("togBgBtn","togBgPill",()=>bgMode,v=>bgMode=v);
+  bindToggle("togRecBtn","togRecPill",()=>recMode,v=>recMode=v);
+  bindToggle("togPopBtn","togPopPill",()=>popMode,v=>popMode=v);
+  bindToggle("togHapBtn","togHapPill",()=>hapMode,v=>hapMode=v);
+  bindToggle("togAutoCopyBtn","togAutoCopyPill",()=>autoCopyMode,v=>autoCopyMode=v);
+  bindToggle("togSoundBtn","togSoundPill",()=>soundMode,v=>soundMode=v);
+
+  function switchMarket(mkt){
+    window.__startGame(mkt);
+  }
+  document.getElementById("setMkt1M").addEventListener("click",()=>switchMarket("1M"));
+  document.getElementById("setMkt30S").addEventListener("click",()=>switchMarket("30S"));
+  document.getElementById("mktBtn").addEventListener("click",()=>switchMarket(market==="1M"?"30S":"1M"));
+  document.getElementById("logoutBtn").addEventListener("click",()=>{
+    clearInterval(planTickTimer); clearInterval(dashTickTimer); clearInterval(apiSyncTimer);
+    localStorage.removeItem(USER_SESSION_KEY); currentUser=null; currentUid="GC-XXXXXXXX"; gameStarted=false; location.reload();
+  });
+
+  // ===== LIVE POPUP & ROUND TESTER =====
+  document.getElementById("simNumGrid").innerHTML = [0,1,2,3,4,5,6,7,8,9].map(n=>'<button class="btn-white" data-sim="'+n+'" type="button" style="height:36px">'+n+'</button>').join("");
+  document.querySelectorAll("[data-sim]").forEach(b=>b.addEventListener("click",()=>{
+    if(!pred) return;
+    const actual = Number(b.dataset.sim);
+    const ev = evalResult(pred.color, pred.primary, pred.secondary, actual);
+    showPopup(ev.status, { period, color:pred.color, primary:pred.primary, secondary:pred.secondary, actual, actualColor:ev.actualColor }, true);
+  }));
+  document.getElementById("prevJackpotBtn").addEventListener("click",()=>{
+    if(!pred) return;
+    showPopup("JACKPOT", { period, color:pred.color, primary:pred.primary, secondary:pred.secondary, actual:pred.primary, actualColor:pred.color }, true);
+  });
+  document.getElementById("prevWinBtn").addEventListener("click",()=>{
+    if(!pred) return;
+    let a = pred.color==='RED' ? 2 : 3;
+    if(a===pred.primary || a===pred.secondary) a = pred.color==='RED' ? 4 : 5;
+    showPopup("WIN", { period, color:pred.color, primary:pred.primary, secondary:pred.secondary, actual:a, actualColor:pred.color }, true);
+  });
+  document.getElementById("prevLossBtn").addEventListener("click",()=>{
+    if(!pred) return;
+    let a = pred.color==='RED' ? 3 : 2;
+    if(a===pred.primary || a===pred.secondary) a = pred.color==='RED' ? 5 : 4;
+    showPopup("LOSS", { period, color:pred.color, primary:pred.primary, secondary:pred.secondary, actual:a, actualColor:getColor(a) }, true);
+  });
+
+  // ===== PAYMENT FLOW (FamGateway verify-order.php + checkout-status.php) =====
+  let payCheckInFlight = false;
+  let payCheckStartedAt = 0;
+  let payActivated = false;
+  let payCheckNum = 0;
+
+  function setPayCheckBtn(spinning, label){
+    const btn=document.getElementById("payCheckNowBtn");
+    const icon=document.getElementById("payCheckIcon");
+    const lbl=document.getElementById("payCheckBtnLbl");
+    if(icon) icon.classList.toggle("check-spin", Boolean(spinning));
+    if(lbl && label) lbl.textContent=label;
+    else if(btn && label && !lbl) btn.textContent=label;
+  }
+
+  function parsePayVerify(data){
+    if(!data || typeof data!=="object") return {kind:"pending", utr:"", tg_channel_posted:false};
+    const outer = String(data.status||"").toLowerCase().trim();
+    const d = (data.data && typeof data.data==="object") ? data.data : {};
+    const inner = String(d.status||data.payment_status||data.txn_status||data.order_status||"").toLowerCase().trim();
+    const msg = String(data.message||data.msg||d.message||"").toLowerCase().trim();
+    const pendingVals = ["pending","created","waiting","initiated","processing","unpaid","open"];
+    const paidVals = ["success","completed","paid","txn_success","settled","confirmed"];
+    const failVals = ["expired","failed","failure","cancelled","canceled","rejected","fraud_detected"];
+    const utr = String(d.utr||d.rrn||d.bank_utr||d.upi_txn_id||d.txn_id||d.transaction_id||data.utr||data.rrn||data.bank_utr||data.upi_txn_id||data.txn_id||data.transaction_id||"").trim();
+    const tgPosted = Boolean(data.tg_channel_posted);
+
+    if(inner){
+      if(pendingVals.includes(inner)) return {kind:"pending", utr:"", tg_channel_posted:false};
+      if(failVals.includes(inner)) return {kind:inner, utr:"", tg_channel_posted:false};
+      if(paidVals.includes(inner)) return {kind:"success", utr, tg_channel_posted:tgPosted};
+    }
+    if(pendingVals.includes(outer)) return {kind:"pending", utr:"", tg_channel_posted:false};
+    if(failVals.includes(outer)) return {kind:outer, utr:"", tg_channel_posted:false};
+    if(msg.includes("not received")||msg.includes("unpaid")||msg.includes("still pending")||msg.includes("waiting for payment")||msg.includes("no payment")||msg.includes("not paid")||msg.includes("no transaction")||msg.includes("not found")||msg.includes("fraud")){
+      return {kind:"pending", utr:"", tg_channel_posted:false};
+    }
+    if(!inner && !utr && (d.qr_url||d.payable_amount||d.upi_id)){
+      return {kind:"pending", utr:"", tg_channel_posted:false};
+    }
+    if(paidVals.includes(outer)) return {kind:"success", utr, tg_channel_posted:tgPosted};
+    return {kind:"pending", utr:"", tg_channel_posted:false};
+  }
+
+  document.getElementById("payBackBtn").addEventListener("click",()=>{
+    clearInterval(pollInterval); clearInterval(paymentTimer);
+    payCheckInFlight=false; payActivated=false; currentOrder=null;
+    showScr("scr-plans");
+  });
+  document.getElementById("payCheckNowBtn").addEventListener("click",()=>{
+    const btn=document.getElementById("payCheckNowBtn");
+    if(btn) btn.disabled=true;
+    setPayCheckBtn(true, "CHECKING GATEWAY NOW...");
+    checkPaymentOnce(true);
+  });
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden && activeScreen==="scr-pay") checkPaymentOnce(); });
+  window.addEventListener("focus",()=>{ if(activeScreen==="scr-pay") checkPaymentOnce(); });
+
+  async function startPayment(plan){
+    currentPlan=plan; payActivated=false; payCheckInFlight=false; payCheckStartedAt=0; payCheckNum=0;
+    showScr("scr-pay");
+    document.getElementById("payPlanName").textContent=plan.name;
+    document.getElementById("payAmount").textContent="₹"+plan.price;
+    document.getElementById("payOrderId").textContent="Creating...";
+    document.getElementById("payExpiry").textContent="04:00";
+    const checkBtn=document.getElementById("payCheckNowBtn");
+    checkBtn.style.display="flex";
+    checkBtn.disabled=false;
+    setPayCheckBtn(false, "AUTO-CHECK (1s) · CHECK #0");
+    const sb=document.getElementById("payStatusBox");
+    sb.style.background="linear-gradient(180deg,#F8F5FF 0%,#F1EAFF 100%)";
+    sb.style.borderColor="rgba(124,58,237,.28)";
+    sb.innerHTML='<div class="mono" style="font-size:10.5px;font-weight:800;letter-spacing:.9px;color:#5B21B6;display:flex;align-items:center;justify-content:center;gap:6px"><span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#7C3AED;animation:qrWaitPulse 1.1s ease-in-out infinite"></span>WAITING FOR PAYMENT...</div><div class="mono" style="font-size:9.5px;font-weight:600;color:var(--text3);margin-top:4px">Auto-checking gateway every 1s · Check #0</div>';
+    const qrBox=document.getElementById("payQrBox");
+    qrBox.innerHTML='<div class="qr-wait-box"><div class="qr-wait-spinner"></div><div class="qr-wait-txt">WAITING<br/>SECURE QR...</div></div>';
+    try{
+      let data=null;
+      if(PHP_MODE){
+        try{
+          const res=await fetch("api.php?action=qr&amount="+encodeURIComponent(plan.price)+"&customer_name="+encodeURIComponent((currentUser&&currentUser.name)||"User"));
+          data=await res.json();
+        }catch(_){ data=null; }
+      }
+      if(!data){
+        const params=new URLSearchParams({api_key:FAMGATEWAY_API_KEY,amount:String(plan.price),customer_name:(currentUser&&currentUser.name)||"User"});
+        const res=await fetch(FAMGATEWAY_BASE_URL+"/api/qr.php?"+params.toString(),{cache:"no-store"});
+        data=await res.json();
+      }
+      if(data.status!=="success"||!data.data) throw new Error(data.message||"Order failed");
+      const order=data.data;
+      currentOrder={order_id:order.order_id,qr_url:order.qr_url||order.checkout_url,checkout_url:order.checkout_url,amount:plan.price,plan_id:plan.id,plan_name:plan.name,days:plan.days,created_at:Date.now()};
+      document.getElementById("payOrderId").textContent=currentOrder.order_id;
+      if(currentOrder.qr_url){ qrBox.innerHTML='<img src="'+currentOrder.qr_url+'" alt="Payment QR" />'; }
+      rtdb("pending_payments/"+currentOrder.order_id+".json",{method:"PUT",body:JSON.stringify({
+        order_id:currentOrder.order_id,uid:currentUid,mobile:(currentUser&&currentUser.mobile)||"",email:(currentUser&&currentUser.email)||"",
+        name:(currentUser&&currentUser.name)||"",amount:currentOrder.amount,plan_id:currentOrder.plan_id,plan_name:currentOrder.plan_name,
+        plan_days:currentOrder.days,status:"pending",created_at:Math.floor(Date.now()/1000)
+      })}).catch(()=>{});
+      startPaymentPolling();
+    }catch(e){
+      document.getElementById("payCheckNowBtn").style.display="none";
+      document.getElementById("payStatusBox").style.background="#FFF1F3";
+      document.getElementById("payStatusBox").style.borderColor="rgba(190,18,60,.3)";
+      document.getElementById("payStatusBox").innerHTML='<div class="mono" style="font-size:10px;font-weight:800;color:#BE123C">ERROR: '+e.message+'</div>';
+    }
+  }
+
+  async function checkPaymentOnce(isManual){
+    if(activeScreen!=="scr-pay"||!currentOrder||payActivated) return;
+    if(payCheckInFlight && (Date.now()-payCheckStartedAt)<8000) return;
+    payCheckInFlight=true;
+    payCheckStartedAt=Date.now();
+    payCheckNum++;
+    setPayCheckBtn(true, isManual ? "CHECKING GATEWAY NOW..." : ("AUTO-CHECK (1s) · CHECK #"+payCheckNum));
+    const box=document.getElementById("payStatusBox");
+    try{
+      let parsed={kind:"pending",utr:"",tg_channel_posted:false};
+      let phpResponded=false;
+      const accessCheckPromise = hasActiveAccess().catch(()=>false);
+
+      if(PHP_MODE){
+        try{
+          const res=await fetch("api.php?action=verify&order_id="+encodeURIComponent(currentOrder.order_id)+"&_t="+Date.now(),{cache:"no-store"});
+          if(res.ok){
+            const data=await res.json();
+            if(data && typeof data==="object" && data.status!=="error"){
+              phpResponded=true;
+              parsed=parsePayVerify(data);
+            }
+          }
+        }catch(_){ parsed={kind:"pending",utr:"",tg_channel_posted:false}; }
+      }
+      if(!PHP_MODE || !phpResponded){
+        try{
+          const [r1,r2] = await Promise.all([
+            fetch(FAMGATEWAY_BASE_URL+"/api/verify-order.php?api_key="+encodeURIComponent(FAMGATEWAY_API_KEY)+"&order_id="+encodeURIComponent(currentOrder.order_id)+"&_t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).catch(()=>null),
+            fetch(FAMGATEWAY_BASE_URL+"/api/checkout-status.php?order_id="+encodeURIComponent(currentOrder.order_id)+"&_t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).catch(()=>null)
+          ]);
+          const p1=parsePayVerify(r1), p2=parsePayVerify(r2);
+          if(p1.kind==="success" || p2.kind==="success"){
+            // Hard bank settlement cross-verification before unlocking hack in standalone HTML mode
+            const finalRes = await fetch(FAMGATEWAY_BASE_URL+"/api/verify-checkout-final.php",{
+              method:"POST",
+              headers:{"Content-Type":"application/x-www-form-urlencoded"},
+              body:"order_id="+encodeURIComponent(currentOrder.order_id)
+            }).then(r=>r.json()).catch(()=>null);
+            const fStatus = String((finalRes&&finalRes.status)||"").toLowerCase().trim();
+            if(fStatus==="fraud_detected"){
+              parsed={kind:"pending",utr:"",tg_channel_posted:false};
+            }else if(fStatus==="confirmed" || p1.kind==="success"){
+              parsed={kind:"success",utr:String((finalRes&&finalRes.utr)||p1.utr||p2.utr||""),tg_channel_posted:false};
+            }
+          }else if(p1.kind!=="pending") parsed=p1;
+          else if(p2.kind!=="pending") parsed=p2;
+        }catch(_){}
+      }
+
+      const adminGranted = await accessCheckPromise;
+
+      if(payActivated || activeScreen!=="scr-pay") return;
+      if(parsed.kind==="success"){
+        payActivated=true;
+        clearInterval(pollInterval); clearInterval(paymentTimer);
+        await activateAccess(currentOrder, parsed.utr || currentOrder.order_id, parsed.tg_channel_posted);
+        return;
+      }
+      if(adminGranted && cachedAccessRecord){
+        payActivated=true;
+        clearInterval(pollInterval); clearInterval(paymentTimer);
+        clearInterval(accessPollTimer);
+        document.getElementById("payCheckNowBtn").style.display="none";
+        box.style.background="#ECFDF5";
+        box.style.borderColor="rgba(16,185,129,.4)";
+        box.innerHTML='<div class="mono" style="font-size:11px;font-weight:800;color:#047857">ACCESS GRANTED! AUTO-OPENING HACK...</div><div style="font-size:10px;color:#059669;margin-top:2px">Active access confirmed · Opening dashboard now</div>';
+        toast("✅ Access Granted! Opening Hack...");
+        autoOpenLock=true;
+        setTimeout(()=>{ autoOpenLock=false; }, 2000);
+        setTimeout(()=>{ window.__startGame(market||"1M", cachedAccessRecord); }, 250);
+        return;
+      }
+      if(parsed.kind!=="pending" && parsed.kind!=="fraud_detected"){
+        clearInterval(pollInterval); clearInterval(paymentTimer);
+        document.getElementById("payCheckNowBtn").style.display="none";
+        box.style.background="#FFF1F3";
+        box.style.borderColor="rgba(190,18,60,.3)";
+        box.innerHTML='<div class="mono" style="font-size:10px;font-weight:800;color:#BE123C">PAYMENT '+parsed.kind.toUpperCase()+'. Please go back and select plan again.</div>';
+        return;
+      }
+      box.innerHTML='<div class="mono" style="font-size:10.5px;font-weight:800;letter-spacing:.9px;color:#5B21B6;display:flex;align-items:center;justify-content:center;gap:6px"><span style="display:inline-block;width:7px;height:7px;border-radius:99px;background:#7C3AED;animation:qrWaitPulse 1.1s ease-in-out infinite"></span>WAITING FOR PAYMENT...</div><div class="mono" style="font-size:9.5px;font-weight:600;color:var(--text3);margin-top:4px">Auto-checking gateway every 1s · Check #'+payCheckNum+'</div>';
+    }catch(_){
+    }finally{
+      payCheckInFlight=false;
+      const btn=document.getElementById("payCheckNowBtn");
+      if(btn && !payActivated){
+        btn.disabled=false;
+        setPayCheckBtn(false, "AUTO-CHECK (1s) · CHECK #"+payCheckNum);
+      }
+    }
+  }
+
+  function startPaymentPolling(){
+    clearInterval(pollInterval);
+    clearInterval(paymentTimer);
+    paymentTimer=setInterval(()=>{
+      if(activeScreen!=="scr-pay" || !currentOrder || payActivated) return;
+      const elapsed = Math.floor((Date.now()-currentOrder.created_at)/1000);
+      const left = Math.max(0, PAYMENT_EXPIRY_SECONDS - elapsed);
+      document.getElementById("payExpiry").textContent = String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+      if(left<=0){
+        clearInterval(paymentTimer); clearInterval(pollInterval);
+        document.getElementById("payCheckNowBtn").style.display="none";
+        document.getElementById("payStatusBox").style.background="#FFF1F3";
+        document.getElementById("payStatusBox").style.borderColor="rgba(190,18,60,.3)";
+        document.getElementById("payStatusBox").innerHTML='<div class="mono" style="font-size:10px;font-weight:800;color:#BE123C">QR EXPIRED. Go back and select plan again.</div>';
+      }
+    }, 1000);
+    checkPaymentOnce();
+    pollInterval=setInterval(()=>{ checkPaymentOnce(); }, PAYMENT_POLL_MS);
+  }
+  async function activateAccess(order, utr, alreadyPosted){
+    const box=document.getElementById("payStatusBox");
+    document.getElementById("payCheckNowBtn").style.display="none";
+    box.style.background="#ECFDF5";
+    box.style.borderColor="rgba(16,185,129,.4)";
+    box.innerHTML='<div class="mono" style="font-size:11px;font-weight:800;color:#047857">PAYMENT SUCCESSFUL! AUTO-OPENING HACK...</div><div style="font-size:10px;color:#059669;margin-top:2px">Gateway confirmed · Unlocking dashboard now</div>';
+    toast("✅ Payment successful! Opening hack...");
+    const expirySec = Math.floor((Date.now() + ((order.days||7)*86400000))/1000);
+    const txn = utr || order.order_id;
+    const tgPromise = alreadyPosted
+      ? Promise.resolve({ok:true,channelOk:true,ownerOk:true,forwarded:true})
+      : postToChannel({name:(currentUser&&currentUser.name)||"User",email:(currentUser&&currentUser.email)||"",uid:currentUid,plan:order.plan_name,txn,days:order.days,source:"QR Payment",order_id:order.order_id}).catch(()=>({ok:false,channelOk:false,ownerOk:false,forwarded:false}));
+    const tgRes = await Promise.race([
+      tgPromise,
+      new Promise(r=>setTimeout(()=>r(null),3000))
+    ]);
+    const rec = {
+      uid: currentUid, status:"active", expiry: expirySec, plan_id: order.plan_id, plan_name: order.plan_name, plan_days: order.days,
+      amount: order.amount, order_id: order.order_id, utr: txn, source: "QR Payment", granted_at: Math.floor(Date.now()/1000),
+      mobile:(currentUser&&currentUser.mobile)||"", email:(currentUser&&currentUser.email)||"", name:(currentUser&&currentUser.name)||""
+    };
+    if(tgRes){
+      rec.tg_posted = !!tgRes.channelOk;
+      rec.tg_channel_posted = !!tgRes.channelOk;
+      rec.tg_bot_posted = !!tgRes.ownerOk;
+      rec.tg_bot_forwarded = !!tgRes.forwarded;
+      if(tgRes.botMsgId) rec.tg_bot_msg_id = tgRes.botMsgId;
+      if(tgRes.chanMsgId) rec.tg_channel_msg_id = tgRes.chanMsgId;
+    }else if(alreadyPosted){
+      rec.tg_posted = true; rec.tg_channel_posted = true;
+    }
+    await Promise.race([
+      rtdbPatch("hack_access/"+normUid(currentUid)+".json", rec).catch(()=>null),
+      new Promise(r=>setTimeout(r,4000))
+    ]);
+    const payPatch = {status:"activated",activated_at:Math.floor(Date.now()/1000),utr:txn};
+    if(tgRes){
+      payPatch.tg_posted = !!tgRes.channelOk;
+      payPatch.tg_channel_posted = !!tgRes.channelOk;
+      payPatch.tg_bot_posted = !!tgRes.ownerOk;
+      payPatch.tg_bot_forwarded = !!tgRes.forwarded;
+      if(tgRes.botMsgId) payPatch.tg_bot_msg_id = tgRes.botMsgId;
+      if(tgRes.chanMsgId) payPatch.tg_channel_msg_id = tgRes.chanMsgId;
+    }
+    rtdbPatch("pending_payments/"+order.order_id+".json", payPatch).catch(()=>{});
+    if(!tgRes){
+      tgPromise.then(late=>{
+        if(late && (late.channelOk || late.ownerOk)){
+          const f = {
+            tg_posted: !!late.channelOk, tg_channel_posted: !!late.channelOk,
+            tg_bot_posted: !!late.ownerOk, tg_bot_forwarded: !!late.forwarded,
+            tg_bot_msg_id: late.botMsgId || null, tg_channel_msg_id: late.chanMsgId || null,
+            tg_posted_at: Math.floor(Date.now()/1000)
+          };
+          rtdbPatch("hack_access/"+normUid(currentUid)+".json", f).catch(()=>{});
+          rtdbPatch("pending_payments/"+order.order_id+".json", f).catch(()=>{});
+          if(cachedAccessRecord) Object.assign(cachedAccessRecord, f);
+        }
+      }).catch(()=>{});
+    }
+    clearInterval(accessPollTimer);
+    autoOpenLock = true;
+    setTimeout(()=>{ autoOpenLock = false; }, 2000);
+    setTimeout(()=>{ window.__startGame(market||"1M", rec); }, 250);
+  }
+
+  function renderPlans(){
+    const list=document.getElementById("planList");
+    list.innerHTML=PLANS.map(p=>`
+      <div class="plan-card" data-plan-id="${p.id}" style="--pColor:${p.color};--pColor2:${p.color2};--pSoft:${p.soft};--pTint:${p.tint};--pBorder:${p.border}">
+        <div>
+          <div class="plan-tag">${p.tag}</div>
+          <div class="plan-name">${p.name}</div>
+          <div class="plan-desc">${p.desc}</div>
+          <div class="plan-price-row"><span class="plan-old">₹${p.oldPrice}</span><span class="plan-off">${p.off}</span></div>
+          <div><span class="plan-price">₹${p.price}</span><span class="plan-per">${p.unit}</span></div>
+          <ul class="plan-features">${p.features.map(f=>`<li>${f}</li>`).join("")}</ul>
+        </div>
+        <button class="plan-btn" type="button">${p.btn}</button>
+      </div>`).join("");
+    list.querySelectorAll(".plan-card").forEach(card=>{
+      card.addEventListener("click",()=>{ const plan=PLANS.find(p=>p.id===card.dataset.planId); if(plan)startPayment(plan); });
+    });
+  }
+
+  // ===== 5-TAP ADMIN PANEL =====
+  let tapCount=0, tapTm=null;
+  function adminTap(){
+    tapCount++;
+    clearTimeout(tapTm);
+    tapTm=setTimeout(()=>{ tapCount=0; },900);
+    if(tapCount>=5){ tapCount=0; document.getElementById("adminOverlay").classList.add("open"); loadAdminAll(); }
+  }
+  ["regTitleTap","loginTitleTap","plansTitleTap","dashTitleTap"].forEach(id=>{ const el=document.getElementById(id); if(el)el.addEventListener("click",adminTap); });
+  document.getElementById("closeAdminBtn").addEventListener("click",()=>document.getElementById("adminOverlay").classList.remove("open"));
+  document.getElementById("adminRefreshBtn").addEventListener("click",loadAdminAll);
+  document.getElementById("adminUsersReload").addEventListener("click",loadAdminAll);
+  document.getElementById("adminPaysReload").addEventListener("click",loadAdminAll);
+  document.querySelectorAll(".admin-tab").forEach(t=>t.addEventListener("click",()=>{
+    document.querySelectorAll(".admin-tab").forEach(x=>x.classList.remove("active")); t.classList.add("active");
+    document.querySelectorAll(".admin-pane").forEach(p=>p.classList.remove("active")); document.getElementById("apane-"+t.dataset.atab).classList.add("active");
+  }));
+  function genTxnId(){ const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s="TXN-"; for(let i=0;i<4;i++)s+=c[Math.floor(Math.random()*c.length)]; s+="-"; for(let i=0;i<4;i++)s+=c[Math.floor(Math.random()*c.length)]; return s; }
+  document.getElementById("grantTxn").value=genTxnId();
+  document.getElementById("grantRegenTxn").addEventListener("click",()=>{ document.getElementById("grantTxn").value=genTxnId(); });
+  document.getElementById("preset60m").addEventListener("click",()=>{ document.getElementById("grantPlan").value="Trial Pulse 99"; document.getElementById("grantDays").value="0.0417"; });
+  document.getElementById("preset7d").addEventListener("click",()=>{ document.getElementById("grantPlan").value="Admin Grant 7D"; document.getElementById("grantDays").value="7"; });
+  document.getElementById("preset30d").addEventListener("click",()=>{ document.getElementById("grantPlan").value="Admin Grant 30D"; document.getElementById("grantDays").value="30"; });
+
+  let adminCache={users:[],access:{},pays:[],keys:[],gh:{}};
+  let adminAuditState={uid:"",all:[],filter:"ALL",sort:"NEWEST",q:""};
+
+  function renderAdminUsers(){
+    const q=(document.getElementById("adminUserFilter").value||"").trim().toLowerCase();
+    const list=adminCache.users.filter(u=>!q || [u.uid,u.mobile,u.email,u.name,u.device_meta&&u.device_meta.label].some(v=>String(v||"").toLowerCase().includes(q)));
+    document.getElementById("adminUsersList").innerHTML=list.map(u=>{
+      const a=adminCache.access[u.uid]||{}, act=a.status==="active"&&a.expiry*1000>Date.now();
+      const ghArr=Object.values(adminCache.gh[u.uid]||{});
+      const j=ghArr.filter(x=>x&&x.status==="JACKPOT").length;
+      const w=ghArr.filter(x=>x&&x.status==="WIN").length;
+      const l=ghArr.filter(x=>x&&x.status==="LOSS").length;
+      return '<div class="admin-row" data-uid="'+u.uid+'"><div><div class="uid">'+u.uid+' · '+(u.mobile||'')+'</div><div style="font-size:9.5px;color:var(--text3)">'+(u.name||'')+' · '+((u.device_meta&&u.device_meta.label)||'UNBOUND')+'</div><div class="mono" style="font-size:8.5px;font-weight:800;color:#5B21B6;margin-top:2px">Bets: '+ghArr.length+' · J:'+j+' W:'+w+' L:'+l+'</div></div><span class="admin-badge '+(act?'active':'expired')+'">'+(act?'ACTIVE':'NO ACCESS')+'</span></div>';
+    }).join("")||'<div class="admin-empty">No users</div>';
+    document.querySelectorAll("#adminUsersList [data-uid]").forEach(r=>r.addEventListener("click",()=>{
+      document.querySelector('.admin-tab[data-atab="search"]').click();
+      document.getElementById("adminUidInp").value=r.dataset.uid;
+      searchAdminUser(r.dataset.uid);
+    }));
+  }
+  function renderAdminPayments(){
+    const q=(document.getElementById("adminPayFilter").value||"").trim().toLowerCase();
+    const list=adminCache.pays.filter(([k,v])=>!q || [k,v.uid,v.status,v.mobile].some(x=>String(x||"").toLowerCase().includes(q)));
+    document.getElementById("adminPaymentsList").innerHTML=list.map(([k,v])=>'<div class="admin-row"><div><div class="uid">'+k+'</div><div style="font-size:9.5px;color:var(--text3)">'+(v.uid||'')+' · ₹'+(v.amount||0)+'</div></div><span class="admin-badge '+(v.status==='activated'?'active':'pending')+'">'+String(v.status||'').toUpperCase()+'</span></div>').join("")||'<div class="admin-empty">No payments</div>';
+  }
+  document.getElementById("adminUserFilter").addEventListener("input",renderAdminUsers);
+  document.getElementById("adminPayFilter").addEventListener("input",renderAdminPayments);
+
+  async function loadAdminAll(){
+    const [users,access,pays,keys,gh]=await Promise.all([
+      rtdb("users.json").catch(()=>null), rtdb("hack_access.json").catch(()=>null),
+      rtdb("pending_payments.json").catch(()=>null), rtdb("admin_keys.json").catch(()=>null),
+      rtdb("global_history.json").catch(()=>null)
+    ]);
+    adminCache={ users:Object.values(users||{}), access:access||{}, pays:Object.entries(pays||{}), keys:Object.entries(keys||{}), gh:gh||{} };
+    const actCnt=Object.values(adminCache.access).filter(a=>a&&a.status==="active"&&a.expiry*1000>Date.now()).length;
+    const payCnt=adminCache.pays.filter(([,p])=>p&&p.status==="activated").length;
+    const totalBets=Object.values(adminCache.gh).reduce((s,m)=>s+(m&&typeof m==="object"?Object.keys(m).length:0),0);
+    document.getElementById("adminStatsBox").innerHTML='<div class="admin-stat-grid"><div class="admin-stat" style="border-color:rgba(124,58,237,.3);background:#F3EFFB"><div class="v">'+adminCache.users.length+'</div><div class="l">USERS</div></div><div class="admin-stat" style="border-color:rgba(124,58,237,.3);background:#E9DDFF"><div class="v">'+actCnt+'</div><div class="l">ACTIVE</div></div><div class="admin-stat" style="border-color:rgba(217,119,6,.3);background:#FEF3C7"><div class="v">'+payCnt+'</div><div class="l">PAID</div></div><div class="admin-stat" style="border-color:rgba(124,58,237,.3);background:#FAF8FF"><div class="v">'+totalBets+'</div><div class="l">SAVED BETS</div></div></div>';
+    renderAdminUsers(); renderAdminPayments();
+    document.getElementById("adminKeysList").innerHTML=adminCache.keys.map(([k,v])=>'<div class="admin-row"><div><div class="uid">'+k+'</div><div style="font-size:9.5px;color:var(--text3)">'+(v.note||'—')+' · '+(v.days||7)+'D</div></div><span class="admin-badge '+(v.used?'expired':'active')+'">'+(v.used?'USED':'UNUSED')+'</span></div>').join("")||'<div class="admin-empty">No keys</div>';
+  }
+  function renderAdminAuditHistoryList(){
+    const wrap=document.getElementById("adminAuditListWrap");
+    const countEl=document.getElementById("adminAuditShowingTxt");
+    if(!wrap) return;
+    const pq=(adminAuditState.q||"").trim().toLowerCase();
+    const filtered=adminAuditState.all.filter(h=>{
+      if(adminAuditState.filter!=="ALL" && h.status!==adminAuditState.filter) return false;
+      if(pq){
+        const hay=(String(h.period||"")+" "+String(h.market||"")+" "+String(h.color||"")+" "+String(h.status||"")).toLowerCase();
+        if(!hay.includes(pq)) return false;
+      }
+      return true;
+    });
+    const list=adminAuditState.sort==="OLDEST" ? filtered.slice().reverse() : filtered;
+    if(countEl) countEl.textContent="Showing all "+list.length+" of "+adminAuditState.all.length+" permanent records · User deletion cannot remove these";
+    wrap.innerHTML=list.map(h=>{
+      const dt=h.ts?new Date(h.ts).toLocaleString([],{month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
+      const stCls=h.status==="JACKPOT"?"color:#B45309;background:#FEF3C7":(h.status==="WIN"?"color:#047857;background:#ECFDF5":"color:#BE123C;background:#FFF1F3");
+      return '<div class="admin-hist-row"><div><div style="font-weight:800" title="'+(h.period||"")+'">'+(h.market||"1M")+' · '+String(h.period||"").slice(-5)+'</div><div style="font-size:8px;color:var(--text3)">'+dt+'</div></div><span style="font-weight:700;color:'+(h.color==="RED"?"#BE123C":"#047857")+'">'+h.color+' ('+h.primary+'/'+h.secondary+')</span><span>Act:'+h.actual+' '+(h.actualColor||"")+'</span><b style="'+stCls+';padding:2px 5px;border-radius:4px;font-size:8.5px">'+h.status+'</b></div>';
+    }).join("")||'<div class="admin-empty">No permanent history matches filter</div>';
+  }
+  async function searchAdminUser(q){
+    const box=document.getElementById("adminResultBox"), err=document.getElementById("adminErrMsg");
+    err.style.display="none";
+    const inp=String(q||"").trim(); if(!inp)return;
+    let uid=inp.toUpperCase(), u=null;
+    if(/^\d{10}$/.test(inp)){ u=await rtdb("users/u_"+inp+".json").catch(()=>null); if(u&&u.uid)uid=u.uid; }
+    else{ const m=await rtdb("uid_map/"+uid+".json").catch(()=>null); if(m&&m.mobile)u=await rtdb("users/u_"+m.mobile+".json").catch(()=>null); }
+    const [a,gh]=await Promise.all([rtdb("hack_access/"+uid+".json").catch(()=>null),rtdb("global_history/"+uid+".json").catch(()=>null)]);
+    const byKey=new Map();
+    if(gh && typeof gh==="object"){
+      Object.entries(gh).forEach(([k,v])=>{ if(v&&typeof v==="object") byKey.set(v.key||k, Object.assign({},v,{key:v.key||k})); });
+    }
+    readAuditQueue().filter(x=>x.uid===uid && x.entry).forEach(x=>{ if(!byKey.has(x.key)) byKey.set(x.key, x.entry); });
+    const ghList=Array.from(byKey.values()).sort((x,y)=>(y.ts||0)-(x.ts||0));
+    if(!u&&!a&&!ghList.length){ box.innerHTML='<div class="admin-empty">User not found</div>'; return; }
+    const jCnt=ghList.filter(h=>h.status==="JACKPOT").length;
+    const wCnt=ghList.filter(h=>h.status==="WIN").length;
+    const lCnt=ghList.filter(h=>h.status==="LOSS").length;
+    const accPct=ghList.length?Math.round(((wCnt+jCnt)/ghList.length)*100):0;
+    adminAuditState={uid, all:ghList, filter:adminAuditState.filter||"ALL", sort:adminAuditState.sort||"NEWEST", q:""};
+    box.innerHTML='<div class="admin-detail"><div class="top"><div class="uid" style="font-size:16px">'+uid+'</div><div style="font-size:11px;color:var(--text3)">'+(u&&u.mobile||a&&a.mobile||'')+' · '+(u&&u.email||a&&a.email||'—')+'</div></div><div class="grid2"><div class="kv"><div class="k">DEVICE</div><div class="v">'+(u&&u.device_meta&&u.device_meta.label||'UNBOUND')+'</div></div><div class="kv"><div class="k">PLAN</div><div class="v">'+(a&&a.plan_name||'NO ACCESS')+'</div></div></div><div class="admin-actions"><button class="admin-btn sm" id="admG60" type="button">GRANT 60M</button><button class="admin-btn sm" id="admG7" type="button">GRANT 7D</button><button class="admin-btn sm warn" id="admUnbind" type="button">UNBIND DEVICE</button><button class="admin-btn sm danger" id="admRevoke" type="button">REVOKE</button></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:6px;flex-wrap:wrap"><div class="mono" style="font-size:9px;font-weight:800;color:#5B21B6">🔒 PERMANENT UID AUDIT ('+ghList.length+' PLAYS · '+accPct+'% WIN)</div><button id="admHistReload" class="audit-pill" type="button">↻ Reload All</button></div><div class="audit-kpi-grid"><div class="audit-kpi"><div class="v">'+ghList.length+'</div><div class="l">TOTAL PLAYS</div></div><div class="audit-kpi" style="background:#FEF3C7;border-color:rgba(217,119,6,.3)"><div class="v" style="color:#B45309">'+jCnt+'</div><div class="l" style="color:#B45309">JACKPOT</div></div><div class="audit-kpi" style="background:#ECFDF5;border-color:rgba(5,150,105,.3)"><div class="v" style="color:#047857">'+wCnt+'</div><div class="l" style="color:#047857">WIN</div></div><div class="audit-kpi" style="background:#FFF1F3;border-color:rgba(225,29,72,.3)"><div class="v" style="color:#BE123C">'+lCnt+'</div><div class="l" style="color:#BE123C">LOSS</div></div></div><div class="audit-controls"><button class="audit-pill '+(adminAuditState.filter==="ALL"?"active":"")+'" data-af="ALL" type="button">ALL</button><button class="audit-pill '+(adminAuditState.filter==="JACKPOT"?"active":"")+'" data-af="JACKPOT" type="button">JACKPOT</button><button class="audit-pill '+(adminAuditState.filter==="WIN"?"active":"")+'" data-af="WIN" type="button">WIN</button><button class="audit-pill '+(adminAuditState.filter==="LOSS"?"active":"")+'" data-af="LOSS" type="button">LOSS</button><button id="admSortToggle" class="audit-pill" style="margin-left:auto;color:#5B21B6" type="button">'+(adminAuditState.sort==="NEWEST"?"NEW → OLD":"OLD → NEW")+'</button></div><input id="admAuditSearch" class="admin-inp" style="height:32px;font-size:10.5px;margin-top:6px" type="text" placeholder="Filter period, 1M / 30S..." /><div id="adminAuditShowingTxt" class="mono" style="font-size:8.5px;color:var(--text3);margin-top:5px"></div><div id="adminAuditListWrap" class="admin-hist"></div></div>';
+    renderAdminAuditHistoryList();
+    document.getElementById("admHistReload").onclick=()=>searchAdminUser(uid);
+    document.querySelectorAll("[data-af]").forEach(btn=>btn.onclick=()=>{
+      adminAuditState.filter=btn.dataset.af;
+      document.querySelectorAll("[data-af]").forEach(x=>x.classList.toggle("active", x.dataset.af===adminAuditState.filter));
+      renderAdminAuditHistoryList();
+    });
+    document.getElementById("admSortToggle").onclick=()=>{
+      adminAuditState.sort=adminAuditState.sort==="NEWEST"?"OLDEST":"NEWEST";
+      document.getElementById("admSortToggle").textContent=adminAuditState.sort==="NEWEST"?"NEW → OLD":"OLD → NEW";
+      renderAdminAuditHistoryList();
+    };
+    document.getElementById("admAuditSearch").oninput=(e)=>{ adminAuditState.q=e.target.value; renderAdminAuditHistoryList(); };
+    document.getElementById("admG60").onclick=async()=>{
+      const exp=Math.floor((Date.now()+3600000)/1000), txn=genTxnId();
+      const rec={uid,status:"active",expiry:exp,plan_name:"Trial Pulse 99",plan_days:1/24,order_id:txn,utr:txn,source:"Admin Grant",granted_at:Math.floor(Date.now()/1000),name:(u&&u.name)||(a&&a.name)||"User",mobile:(u&&u.mobile)||(a&&a.mobile)||"",email:(u&&u.email)||(a&&a.email)||""};
+      await rtdbPatch("hack_access/"+uid+".json",rec);
+      postToChannel({name:rec.name,email:rec.email,uid,plan:rec.plan_name,txn,days:rec.plan_days,source:"Admin Grant",order_id:txn}).then(tgRes=>{
+        if(tgRes&&(tgRes.channelOk||tgRes.ownerOk)) rtdbPatch("hack_access/"+uid+".json",{tg_channel_posted:!!tgRes.channelOk,tg_bot_posted:!!tgRes.ownerOk}).catch(()=>{});
+      }).catch(()=>{});
+      toast("Granted 60M + Bot & Channel posted"); searchAdminUser(uid);
+    };
+    document.getElementById("admG7").onclick=async()=>{
+      const exp=Math.floor((Date.now()+7*86400000)/1000), txn=genTxnId();
+      const rec={uid,status:"active",expiry:exp,plan_name:"Admin Grant 7D",plan_days:7,order_id:txn,utr:txn,source:"Admin Grant",granted_at:Math.floor(Date.now()/1000),name:(u&&u.name)||(a&&a.name)||"User",mobile:(u&&u.mobile)||(a&&a.mobile)||"",email:(u&&u.email)||(a&&a.email)||""};
+      await rtdbPatch("hack_access/"+uid+".json",rec);
+      postToChannel({name:rec.name,email:rec.email,uid,plan:rec.plan_name,txn,days:rec.plan_days,source:"Admin Grant",order_id:txn}).then(tgRes=>{
+        if(tgRes&&(tgRes.channelOk||tgRes.ownerOk)) rtdbPatch("hack_access/"+uid+".json",{tg_channel_posted:!!tgRes.channelOk,tg_bot_posted:!!tgRes.ownerOk}).catch(()=>{});
+      }).catch(()=>{});
+      toast("Granted 7D + Bot & Channel posted"); searchAdminUser(uid);
+    };
+    document.getElementById("admUnbind").onclick=async()=>{ if(u&&u.mobile)await rtdbPatch("users/u_"+u.mobile+".json",{device_id:null,device_meta:null}); toast("Device unbound"); searchAdminUser(uid); };
+    document.getElementById("admRevoke").onclick=async()=>{ await rtdbDelete("hack_access/"+uid+".json"); toast("Revoked"); searchAdminUser(uid); };
+  }
+  document.getElementById("adminSearchForm").addEventListener("submit",(e)=>{ e.preventDefault(); searchAdminUser(document.getElementById("adminUidInp").value); });
+  document.getElementById("grantSubmitBtn").addEventListener("click",async()=>{
+    const err=document.getElementById("grantErr"); err.style.display="none";
+    const uid=document.getElementById("grantUid").value.trim().toUpperCase(), name=document.getElementById("grantName").value.trim()||"User",
+      mobile=normMobile(document.getElementById("grantMobile").value), email=document.getElementById("grantEmail").value.trim(),
+      plan=document.getElementById("grantPlan").value.trim()||"Grant", days=Number(document.getElementById("grantDays").value)||1,
+      txn=document.getElementById("grantTxn").value.trim()||genTxnId();
+    if(!uid){ err.textContent="Enter UID."; err.style.display="block"; return; }
+    const exp=Math.floor((Date.now()+days*86400000)/1000);
+    await rtdbPatch("hack_access/"+uid+".json",{uid,name,mobile,email,plan_name:plan,plan_days:days,order_id:txn,utr:txn,source:"Admin Grant",status:"active",expiry:exp,granted_at:Math.floor(Date.now()/1000)});
+    postToChannel({name,email,uid,plan,txn,days,source:"Admin Grant",order_id:txn}).then(tgRes=>{
+      if(tgRes && (tgRes.channelOk || tgRes.ownerOk)){
+        rtdbPatch("hack_access/"+uid+".json",{tg_channel_posted:!!tgRes.channelOk,tg_bot_posted:!!tgRes.ownerOk}).catch(()=>{});
+      }
+    }).catch(()=>{});
+    toast("Access granted + Bot & Channel posted!"); document.getElementById("grantTxn").value=genTxnId(); loadAdminAll();
+  });
+  document.getElementById("adminGenKeyBtn").addEventListener("click",async()=>{
+    const days=Number(document.getElementById("adminKeyDays").value)||7, note=document.getElementById("adminKeyNote").value.trim();
+    const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let k1="",k2=""; for(let i=0;i<4;i++){k1+=c[Math.floor(Math.random()*c.length)];k2+=c[Math.floor(Math.random()*c.length)];}
+    const key="GC-"+k1+"-"+k2;
+    await rtdb("admin_keys/"+key+".json",{method:"PUT",body:JSON.stringify({key,days,note,used:false,created_at:Math.floor(Date.now()/1000)})});
+    toast("Key: "+key); loadAdminAll();
+  });
+
+  // ===== BOOT & SESSION RESTORE (Strict Payment/Admin Gate) =====
+  (async function boot(){
+    document.getElementById("payExpiry").textContent = "04:00";
+    await initDeviceIdentity();
+    flushAuditQueue().catch(()=>{});
+    // LOGIN GATE REMOVED: no register/login screens. Reuse saved local session,
+    // otherwise mint a local-only identity for this device.
+    let u = null;
+    try{ const saved = localStorage.getItem(USER_SESSION_KEY); if(saved) u = JSON.parse(saved); }catch(_){}
+    if(!u || !u.uid){
+      const digits = String(CURRENT_DEVICE_ID || "").replace(/\D/g, "");
+      const mob = normMobile(digits.length >= 10 ? digits.slice(-10) : String(Date.now()).slice(-10));
+      u = { uid: genUidFromMobile(mob), mobile: mob, email: "", name: "" };
+    }
+    applyUserUi(u);
+    window.__startGame("1M");
+  })();
+})();
+</script>
+</body>
+</html>

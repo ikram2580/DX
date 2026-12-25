@@ -1,112 +1,125 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ClubViewport } from './components/ClubViewport';
-import { HistorySheet } from './components/HistorySheet';
 import { PortalFxCanvas, PortalFxHandle } from './components/PortalFxCanvas';
 import { SignalVideoHeader } from './components/SignalVideoHeader';
 import {
-  SignalHistoryEntry,
-  formatFullPeriod,
-  getDigitColorMeta,
-  getPeriodAndResult,
+  getCurrentUtcPeriod,
+  getCurrentUtcPeriodEndTime,
+  syncLiveWingo1M,
 } from './utils/signalEngine';
+
+const NORMAL_POLL_MS = 1500;
+const FAST_BURST_POLL_MS = 350;
+const FAST_WINDOW_MS = 6000;
 
 export default function App() {
   const fxRef = useRef<PortalFxHandle | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const lastPeriodRef = useRef<string>('');
-  const hasActivatedRef = useRef<boolean>(false);
+  const headerBoxRef = useRef<HTMLDivElement | null>(null);
+  const lastResultKeyRef = useRef<string>('');
+  const periodEndTimeRef = useRef<number>(getCurrentUtcPeriodEndTime());
+  const inFlightRef = useRef<boolean>(false);
+  const abortRef = useRef<AbortController | null>(null);
 
-  const [isCharging, setIsCharging] = useState(false);
-  const [isRevealed, setIsRevealed] = useState(false);
+  const [isForging, setIsForging] = useState(false);
   const [isClubExpanded, setIsClubExpanded] = useState(false);
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [flashKey, setFlashKey] = useState(0);
   const [revealKey, setRevealKey] = useState(0);
 
-  const [displayedPeriod, setDisplayedPeriod] = useState<string>(() => {
-    const initial = getPeriodAndResult();
-    const formatted = formatFullPeriod(initial.hashCode);
-    lastPeriodRef.current = formatted;
-    return formatted;
-  });
+  const [displayedPeriod, setDisplayedPeriod] = useState<string>(() => getCurrentUtcPeriod());
   const [displayedNumber, setDisplayedNumber] = useState<number | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState<number>(() => 60 - new Date().getUTCSeconds());
-  // Session-only log (no localStorage persistence, no fabricated profit/jackpot outcomes)
-  const [sessionSignals, setSessionSignals] = useState<SignalHistoryEntry[]>([]);
+  const [secondsLeft, setSecondsLeft] = useState<number>(() =>
+    Math.max(0, Math.ceil((periodEndTimeRef.current - Date.now()) / 1000)),
+  );
 
-  const applySignalResult = useCallback((now: Date, recordEntry: boolean) => {
-    const result = getPeriodAndResult(now);
-    const fullPeriod = formatFullPeriod(result.hashCode, now);
-    const colorMeta = getDigitColorMeta(result.singleNum);
+  const pollLive1M = useCallback(async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
 
-    lastPeriodRef.current = fullPeriod;
-    setDisplayedPeriod(fullPeriod);
-    setDisplayedNumber(result.singleNum);
-    setIsCharging(false);
-    setIsRevealed(true);
-    setRevealKey((k) => k + 1);
-    setFlashKey((k) => k + 1);
+    const controller = new AbortController();
+    abortRef.current = controller;
 
-    if (recordEntry) {
-      setSessionSignals((prev) => {
-        if (prev[0]?.fullPeriod === fullPeriod) return prev;
-        const entry: SignalHistoryEntry = {
-          id: `${fullPeriod}-${Date.now()}`,
-          fullPeriod,
-          shortPeriod: fullPeriod.slice(-4),
-          digit: result.singleNum,
-          pred: result.pred,
-          colorName: colorMeta.name,
-          timestamp: Date.now(),
-        };
-        return [entry, ...prev].slice(0, 30);
-      });
+    try {
+      const snap = await syncLiveWingo1M(controller.signal);
+      if (controller.signal.aborted) return;
+
+      if (snap.currentIssue) {
+        setDisplayedPeriod(snap.currentIssue);
+      }
+      if (snap.endTime > Date.now()) {
+        periodEndTimeRef.current = snap.endTime;
+        setSecondsLeft(Math.max(0, Math.ceil((snap.endTime - Date.now()) / 1000)));
+      }
+
+      if (snap.latestResult) {
+        const resultKey = `${snap.latestResult.period}:${snap.latestResult.digit}`;
+        if (resultKey !== lastResultKeyRef.current) {
+          lastResultKeyRef.current = resultKey;
+          const nextDigit = snap.latestResult.digit;
+
+          // Fire shoots from both eyes and forges the new number in the center
+          setIsForging(true);
+          if (fxRef.current) {
+            fxRef.current.triggerDualEyeFireForge(headerBoxRef.current, () => {
+              setDisplayedNumber(nextDigit);
+              setIsForging(false);
+              setRevealKey((k) => k + 1);
+              setFlashKey((k) => k + 1);
+            });
+          } else {
+            setDisplayedNumber(nextDigit);
+            setIsForging(false);
+            setRevealKey((k) => k + 1);
+            setFlashKey((k) => k + 1);
+          }
+        }
+      }
+    } finally {
+      inFlightRef.current = false;
     }
   }, []);
 
-  // Sync UTC countdown and auto-update signal when the period rolls over (after user starts)
+  // Adaptive rapid polling: 350ms near period boundary, 1500ms otherwise
   useEffect(() => {
-    const tick = () => {
-      const now = new Date();
-      setSecondsLeft(60 - now.getUTCSeconds());
-      const result = getPeriodAndResult(now);
-      const fullPeriod = formatFullPeriod(result.hashCode, now);
+    let cancelled = false;
+    let nextTimer: number | undefined;
 
-      if (lastPeriodRef.current !== fullPeriod) {
-        if (hasActivatedRef.current) {
-          applySignalResult(now, true);
-        } else {
-          lastPeriodRef.current = fullPeriod;
-          setDisplayedPeriod(fullPeriod);
+    const scheduleNext = () => {
+      if (cancelled) return;
+      const leftMs = periodEndTimeRef.current - Date.now();
+      const awaitingRollover =
+        leftMs <= FAST_WINDOW_MS ||
+        leftMs >= 54000 ||
+        !lastResultKeyRef.current;
+      const delay = awaitingRollover ? FAST_BURST_POLL_MS : NORMAL_POLL_MS;
+      nextTimer = window.setTimeout(async () => {
+        if (!document.hidden) {
+          await pollLive1M();
         }
+        scheduleNext();
+      }, delay);
+    };
+
+    void pollLive1M().then(scheduleNext);
+
+    const clockId = window.setInterval(() => {
+      const now = Date.now();
+      const leftMs = periodEndTimeRef.current - now;
+      const leftSec = Math.max(0, Math.ceil(leftMs / 1000));
+      setSecondsLeft(leftSec);
+
+      if (leftMs <= 0) {
+        periodEndTimeRef.current = getCurrentUtcPeriodEndTime(now + 500);
+        void pollLive1M();
       }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(clockId);
+      if (nextTimer !== undefined) window.clearTimeout(nextTimer);
+      abortRef.current?.abort();
     };
-
-    tick();
-    const intervalId = window.setInterval(tick, 1000);
-    return () => window.clearInterval(intervalId);
-  }, [applySignalResult]);
-
-  const handleGenerate = () => {
-    if (isCharging) return;
-    hasActivatedRef.current = true;
-    setIsCharging(true);
-    setIsRevealed(false);
-
-    const completeReveal = () => {
-      applySignalResult(new Date(), true);
-    };
-
-    if (fxRef.current) {
-      fxRef.current.triggerDeepPortalReveal(stageRef.current, completeReveal);
-    } else {
-      completeReveal();
-    }
-  };
-
-  const handleClearHistory = () => {
-    setSessionSignals([]);
-  };
+  }, [pollLive1M]);
 
   return (
     <main className="relative w-screen h-[100dvh] overflow-hidden flex flex-col bg-[#050203] text-[#f7f4f4] select-none">
@@ -115,10 +128,10 @@ export default function App() {
         className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(145,4,14,0.38)_0%,rgba(10,2,3,0.92)_46%,#050203_100%)]"
       />
 
-      {/* Portal Particle Burst FX Layer */}
+      {/* Dual-Eye Fire Stream Particle Layer */}
       <PortalFxCanvas ref={fxRef} />
 
-      {/* Crimson Reveal Screen Flash */}
+      {/* Crimson Fire Reveal Flash */}
       {flashKey > 0 && (
         <div
           key={flashKey}
@@ -133,11 +146,9 @@ export default function App() {
           displayedPeriod={displayedPeriod}
           displayedNumber={displayedNumber}
           secondsLeft={secondsLeft}
-          isCharging={isCharging}
-          isRevealed={isRevealed}
+          isForging={isForging}
           revealKey={revealKey}
-          stageRef={stageRef}
-          onGenerate={handleGenerate}
+          headerBoxRef={headerBoxRef}
         />
       )}
 
@@ -145,15 +156,6 @@ export default function App() {
       <ClubViewport
         isExpanded={isClubExpanded}
         onToggleExpand={() => setIsClubExpanded((e) => !e)}
-        onOpenHistory={() => setIsHistoryOpen(true)}
-      />
-
-      {/* Session Signal Log Sheet */}
-      <HistorySheet
-        open={isHistoryOpen}
-        entries={sessionSignals}
-        onClose={() => setIsHistoryOpen(false)}
-        onClear={handleClearHistory}
       />
     </main>
   );

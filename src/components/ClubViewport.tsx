@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
-  History,
   Maximize2,
   Minimize2,
   RefreshCw,
@@ -12,7 +11,6 @@ import { SITE_BACKGROUND_URL } from '../utils/signalEngine';
 interface ClubViewportProps {
   isExpanded: boolean;
   onToggleExpand: () => void;
-  onOpenHistory: () => void;
 }
 
 const EMBERS = [
@@ -29,7 +27,6 @@ const EMBERS = [
 export function ClubViewport({
   isExpanded,
   onToggleExpand,
-  onOpenHistory,
 }: ClubViewportProps) {
   const [reloadNonce, setReloadNonce] = useState(0);
   const [isReloading, setIsReloading] = useState(false);
@@ -104,16 +101,6 @@ export function ClubViewport({
                 >
                   <RefreshCw className={`w-3.5 h-3.5 text-[#ff2e36] ${isReloading ? 'orbit-ring-fast' : ''}`} />
                   <span className="hidden sm:inline">Reload</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onOpenHistory}
-                  aria-label="View signal history"
-                  className="min-h-[34px] px-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white/85 hover:text-white inline-flex items-center gap-1.5 text-xs font-medium active:scale-95 transition-all cursor-pointer whitespace-nowrap"
-                >
-                  <History className="w-3.5 h-3.5 text-[#ff2e36]" />
-                  <span>History</span>
                 </button>
 
                 <button
