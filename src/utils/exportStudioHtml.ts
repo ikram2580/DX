@@ -1,4 +1,4 @@
-export const ONE_TIME_STUDIO_KEY = 'vortexiq_full_html_downloaded_v1';
+export const ONE_TIME_STUDIO_KEY = 'vortexiq_full_html_downloaded_v2';
 
 declare global {
   interface Window {
@@ -39,7 +39,7 @@ export function markStudioDownloadedOnce(): void {
 
 function stampExportedHtml(rawHtml: string): string {
   const flagScript =
-    '<script>window.__VORTEXIQ_STANDALONE_EXPORT__=true;try{localStorage.setItem("vortexiq_full_html_downloaded_v1","1");}catch(e){}</script>';
+    `<script>window.__VORTEXIQ_STANDALONE_EXPORT__=true;try{localStorage.setItem("${ONE_TIME_STUDIO_KEY}","1");}catch(e){}</script>`;
 
   // Strip any stray local favicon/manifest links so opening offline via file:// stays clean
   let clean = rawHtml

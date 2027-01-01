@@ -3,6 +3,7 @@ import {
   Bookmark,
   ExternalLink,
   Globe,
+  Lock,
   RefreshCw,
   Search,
   Sparkles,
@@ -112,81 +113,146 @@ export function ClubBrowserPage({
     searchInput.trim() || 'wingo club login',
   )}`;
 
-  return (
-    <div className="flex flex-col h-full min-h-[calc(100dvh-160px)] space-y-4">
-      <div className="rounded-xl border border-slate-800/90 bg-[#0D1422] p-3.5 space-y-3">
-        <div className="flex flex-col lg:flex-row gap-2.5">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              openUrl(urlInput);
-            }}
-            className="flex-1 flex items-center gap-2 min-w-0"
-          >
-            <div className="relative flex-1 min-w-0">
-              <Globe className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-                placeholder={strings.browser.pastePlaceholder}
-                className="w-full rounded-lg border border-slate-700/80 bg-[#070B14] pl-9 pr-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
-              />
-            </div>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors"
-            >
-              {strings.common.open}
-            </button>
-            <button
-              type="button"
-              onClick={addBookmark}
-              title="Bookmark"
-              aria-label="Save bookmark"
-              className="p-2 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-300 cursor-pointer shrink-0"
-            >
-              <Bookmark className="w-4 h-4" />
-            </button>
-          </form>
+  let activeHost = '';
+  if (activeUrl) {
+    try {
+      activeHost = new URL(activeUrl).hostname.replace(/^www\./, '');
+    } catch {
+      activeHost = activeUrl;
+    }
+  }
 
-          <div className="flex items-center gap-2 lg:w-[320px] shrink-0">
-            <div className="relative flex-1 min-w-0">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={strings.browser.searchPlaceholder}
-                className="w-full rounded-lg border border-slate-700/80 bg-[#070B14] pl-9 pr-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
-              />
+  return (
+    <div className="space-y-4">
+      {/* Unified Modern Desktop Browser Window Frame */}
+      <div className="rounded-2xl border border-slate-700/80 bg-[#0B1220] shadow-[0_24px_70px_rgba(0,0,0,0.62)] overflow-hidden">
+        {/* Top Browser Chrome Title Bar */}
+        <div className="px-4 py-2.5 bg-[#070C17] border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500/85" />
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400/85" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/85" />
             </div>
-            <a
-              href={googleSearchHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 hover:border-sky-400/60 bg-slate-900 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 transition-colors"
-            >
-              {strings.common.google}
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-t-lg bg-[#0D1526] border border-b-0 border-slate-800/90 text-xs font-semibold text-slate-200 max-w-[260px] truncate">
+              <Globe className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <span className="truncate">{activeHost || strings.browser.title}</span>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onToggleHudOverlay}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+              hudOverlayEnabled
+                ? 'bg-amber-400/20 border-amber-400/60 text-amber-200'
+                : 'bg-[#0D1526] border-slate-700/80 text-slate-200 hover:border-sky-400/60 hover:text-sky-200'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            {hudOverlayEnabled ? strings.browser.overlayOn : strings.browser.overlayOff}
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+        {/* Sleek Address Bar + Google Club Search */}
+        <div className="px-3.5 py-3 bg-[#0D1526] border-b border-slate-800/80 space-y-2.5">
+          <div className="flex flex-col lg:flex-row gap-2.5">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                openUrl(urlInput);
+              }}
+              className="flex-1 flex items-center gap-2 min-w-0"
+            >
+              <div className="relative flex-1 min-w-0">
+                <Lock className="w-3.5 h-3.5 text-emerald-400/85 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  placeholder={strings.browser.pastePlaceholder}
+                  className="w-full rounded-full border border-slate-700/90 bg-[#060A13] ps-9 pe-4 py-2 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/15"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-full bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+              >
+                {strings.common.open}
+              </button>
+              <button
+                type="button"
+                onClick={addBookmark}
+                title="Save bookmark"
+                aria-label="Save bookmark"
+                className="w-9 h-9 rounded-full border border-slate-700/90 bg-[#060A13] hover:bg-slate-800 text-slate-300 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+              >
+                <Bookmark className="w-4 h-4" />
+              </button>
+              {activeUrl && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setFrameKey((k) => k + 1)}
+                    aria-label={strings.common.reload}
+                    title={strings.common.reload}
+                    className="w-9 h-9 rounded-full border border-slate-700/90 bg-[#060A13] hover:bg-slate-800 text-slate-300 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  </button>
+                  <a
+                    href={activeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={strings.common.newTab}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-full border border-slate-700/90 bg-[#060A13] hover:border-sky-400/60 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    <span className="hidden sm:inline">{strings.common.newTab}</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </>
+              )}
+            </form>
+
+            <div className="flex items-center gap-2 lg:w-[290px] shrink-0">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder={strings.browser.searchPlaceholder}
+                  className="w-full rounded-full border border-slate-700/90 bg-[#060A13] ps-9 pe-3 py-2 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+                />
+              </div>
+              <a
+                href={googleSearchHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-full border border-slate-700/90 bg-[#060A13] hover:border-sky-400/60 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 transition-colors"
+              >
+                {strings.common.google}
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          </div>
+
+          {/* Bookmarks Ribbon */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-slate-400 mr-1">{strings.browser.bookmarks}</span>
+            <span className="text-[11px] font-medium text-slate-400 me-1">
+              {strings.browser.bookmarks}
+            </span>
             {bookmarks.map((b) => (
               <div
                 key={b.id}
-                className={`inline-flex items-center rounded-md border text-xs overflow-hidden ${
+                className={`inline-flex items-center rounded-lg border text-xs overflow-hidden transition-colors ${
                   activeUrl === b.url
-                    ? 'border-sky-400/70 bg-sky-500/15 text-sky-200'
-                    : 'border-slate-700/80 bg-[#070B14] text-slate-300'
+                    ? 'border-sky-400/70 bg-sky-500/18 text-sky-200'
+                    : 'border-slate-800 bg-[#070B14] text-slate-300 hover:border-slate-600'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => openUrl(b.url)}
-                  className="px-2.5 py-1 hover:bg-slate-800/70 cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 hover:bg-slate-800/60 cursor-pointer whitespace-nowrap font-medium"
                 >
                   {b.name}
                 </button>
@@ -195,7 +261,7 @@ export function ClubBrowserPage({
                     type="button"
                     onClick={() => removeBookmark(b.id)}
                     aria-label={`Remove ${b.name}`}
-                    className="px-1.5 py-1 border-l border-slate-700/70 text-slate-400 hover:text-rose-300 cursor-pointer"
+                    className="px-1.5 py-1 border-s border-slate-800 text-slate-400 hover:text-rose-300 cursor-pointer"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -204,85 +270,69 @@ export function ClubBrowserPage({
             ))}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            {activeUrl && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setFrameKey((k) => k + 1)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-700 text-xs text-slate-300 hover:bg-slate-800 cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  {strings.common.reload}
-                </button>
-                <a
-                  href={activeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-700 text-xs text-slate-300 hover:bg-slate-800"
-                >
-                  {strings.common.newTab}
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </>
-            )}
-            <button
-              type="button"
-              onClick={onToggleHudOverlay}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors ${
-                hudOverlayEnabled
-                  ? 'bg-amber-400/20 border-amber-400/60 text-amber-200'
-                  : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-sky-400/60'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              {hudOverlayEnabled ? strings.browser.overlayOn : strings.browser.overlayOff}
-            </button>
-          </div>
+          {errorMsg && <p className="text-xs text-rose-300">{errorMsg}</p>}
         </div>
 
-        {errorMsg && <p className="text-xs text-rose-300">{errorMsg}</p>}
-      </div>
-
-      <div className="relative flex-1 min-h-[440px] rounded-2xl border border-slate-800/90 bg-[#0D1422] overflow-hidden">
-        {activeUrl ? (
-          <iframe
-            key={`${frameKey}-${activeUrl}`}
-            src={activeUrl}
-            title="Trading Club Browser"
-            referrerPolicy="no-referrer"
-            allow="autoplay; clipboard-read; clipboard-write; fullscreen"
-            className="w-full h-full min-h-[520px] border-0 bg-white"
-          />
-        ) : (
-          <div className="relative w-full h-full min-h-[440px] flex flex-col items-center justify-center p-6 text-center">
-            <img
-              src={clubBrowserBackdrop}
-              alt=""
+        {/* Framed Browser Display Box */}
+        <div className="relative w-full min-h-[540px] lg:min-h-[620px] bg-[#060A13]">
+          {activeUrl ? (
+            <iframe
+              key={`${frameKey}-${activeUrl}`}
+              src={activeUrl}
+              title="Trading Club Browser"
               referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover opacity-35"
+              allow="autoplay; clipboard-read; clipboard-write; fullscreen"
+              className="w-full h-[68vh] min-h-[540px] lg:min-h-[620px] border-0 bg-white block"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#070B14] via-[#070B14]/70 to-transparent" />
-            <div className="relative z-10 max-w-md space-y-4">
-              <h2 className="text-xl font-bold text-slate-50">
-                {strings.browser.title}
-              </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                {strings.browser.subtitle}
-              </p>
-              <button
-                type="button"
-                onClick={() => openUrl(SITE_BACKGROUND_URL)}
-                className="px-5 py-2.5 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 text-sm font-bold cursor-pointer transition-colors"
-              >
-                {strings.browser.openDefault}
-              </button>
-              <p className="text-xs text-slate-400">
-                {strings.browser.embedNote}
-              </p>
+          ) : (
+            <div className="relative w-full min-h-[540px] lg:min-h-[620px] flex flex-col items-center justify-center p-6 sm:p-10 text-center overflow-hidden">
+              <img
+                src={clubBrowserBackdrop}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 w-full h-full object-cover opacity-38"
+              />
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(56,189,248,0.14),rgba(6,10,19,0.88)_65%,#060A13_100%)]" />
+
+              <div className="relative z-10 w-full max-w-lg rounded-2xl border border-slate-700/70 bg-[#0A1120]/82 backdrop-blur-md p-6 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.55)] space-y-5">
+                <div className="w-12 h-12 mx-auto rounded-2xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-300">
+                  <Globe className="w-6 h-6" />
+                </div>
+                <div className="space-y-2">
+                  <h2 className="text-xl sm:text-2xl font-bold text-slate-50 tracking-tight">
+                    {strings.browser.title}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    {strings.browser.subtitle}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => openUrl(SITE_BACKGROUND_URL)}
+                    className="px-5 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-sm font-extrabold cursor-pointer shadow-[0_0_20px_rgba(56,189,248,0.28)] transition-colors"
+                  >
+                    {strings.browser.openDefault}
+                  </button>
+                  <a
+                    href={googleSearchHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-700 bg-[#060A13]/90 hover:border-sky-400/50 text-sm font-semibold text-slate-200 transition-colors"
+                  >
+                    <Search className="w-4 h-4" />
+                    {strings.common.google}
+                  </a>
+                </div>
+
+                <p className="text-[11px] text-slate-400 leading-relaxed border-t border-slate-800/80 pt-3">
+                  {strings.browser.embedNote}
+                </p>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
